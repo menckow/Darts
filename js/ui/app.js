@@ -21,6 +21,8 @@ import { db } from '../storage/db.js';
 import { ProfileManager } from './profile-manager.js';
 import { StatsDashboard } from './stats-dashboard.js';
 import { scoliaDashboard } from './scolia-dashboard.js';
+import { RoomSyncManager } from '../net/room-sync.js';
+import { generateQrSvgString } from '../net/qr-svg.js';
 
 class DartsApp {
   constructor() {
@@ -31,19 +33,27 @@ class DartsApp {
     this.currentMatchDarts = [];
     this.currentMatchStartTime = Date.now();
     this.currentMatchId = 'match_' + Date.now();
+    this.currentMatchConfig = null;
 
     this.currentTheme = localStorage.getItem('darts_theme') || 'theme-pdc';
     this.sumInputBuffer = '';
     this.multiplierMode = 1; // 1 = Single, 2 = Double, 3 = Triple
 
+    this.remoteCanUndo = false;
+    this.remoteCanRedo = false;
+    this.lastCopyAnnouncement = '';
+
     this.profileManager = new ProfileManager(this);
     this.statsDashboard = new StatsDashboard(this);
+    this.roomSync = new RoomSyncManager(this);
 
     this.initTheme();
     this.initGame();
     this.initUI();
+    this.initLiveRoomUI();
     this.bindGlobalKeyboard();
     this.initPWA();
+    this.checkUrlRoomInvite();
   }
 
   initPWA() {
@@ -182,6 +192,19 @@ class DartsApp {
         break;
     }
     engine.gameMode = engine.gameMode || mode || 'X01';
+
+    // Online-Sitze (seatId), Avatare und Lieblingsdoppel auf alle Engine-Spieler übertragen
+    if (Array.isArray(config.players) && Array.isArray(engine.players)) {
+      engine.players.forEach((ep, idx) => {
+        const src = config.players[idx];
+        if (src) {
+          ep.seatId = src.seatId || null;
+          if (src.avatar) ep.avatar = src.avatar;
+          if (src.favDouble) ep.favDouble = src.favDouble;
+        }
+      });
+    }
+
     return engine;
   }
 
@@ -228,6 +251,7 @@ class DartsApp {
     this.currentMatchId = 'match_' + Date.now();
     this.currentMatchStartTime = Date.now();
     this.currentMatchDarts = [];
+    this.currentMatchConfig = structuredClone(finalConfig);
 
     this.engine = this.createGameEngine(finalConfig);
 
@@ -239,6 +263,9 @@ class DartsApp {
       if (this.dartboard) {
         this.dartboard.addDartMarker(dart.label, index);
       }
+      if (this.roomSync && this.roomSync.role === 'HOST') {
+        this.roomSync.broadcastLiveEvent('DART_THROW', { dart, index });
+      }
     };
 
     this.engine.onTurnEnd = (player, turnSum, bust, checkout) => {
@@ -246,19 +273,25 @@ class DartsApp {
       if (this.dartboard) {
         setTimeout(() => this.dartboard.clearMarkers(), 800);
       }
+      if (this.roomSync && this.roomSync.role === 'HOST') {
+        this.roomSync.broadcastLiveEvent('TURN_END', { turnSum, bust, checkout });
+      }
     };
 
     this.engine.onBust = () => {
-      this.showToast('BUST! Keine Wertung.', 'toast-bust');
+      this.emitGameToast('BUST! Keine Wertung.', 'toast-bust');
     };
 
     this.engine.on180 = () => {
       this.trigger180Overlay();
+      if (this.roomSync && this.roomSync.role === 'HOST') {
+        this.roomSync.broadcastLiveEvent('180', {});
+      }
     };
 
     this.engine.onLegWon = (player, legNum) => {
       this.caller.announceLegWin(player, legNum);
-      this.showToast(`${player.name} gewinnt Leg ${legNum}!`, 'toast-win');
+      this.emitGameToast(`${player.name} gewinnt Leg ${legNum}!`, 'toast-win');
     };
 
     this.engine.onMatchWon = async (player) => {
@@ -359,6 +392,15 @@ class DartsApp {
           await db.saveDarts(this.currentMatchDarts);
         }
         this.showToast('Match & Statistiken in Datenbank gespeichert 💾', 'toast-info');
+
+        // An verbundene Clients übertragen (damit Online-Mitspieler das Match ebenfalls lokal speichern!)
+        if (this.roomSync && this.roomSync.role === 'HOST') {
+          this.roomSync.broadcastLiveEvent('MATCH_WON', {
+            winnerId: player.id,
+            matchRecord,
+            matchDarts: this.currentMatchDarts
+          });
+        }
       } catch (err) {
         console.warn('Fehler beim Speichern des Matches:', err);
       }
@@ -534,17 +576,19 @@ class DartsApp {
     // Undo / Redo Buttons
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
-    if (btnUndo) btnUndo.addEventListener('click', () => this.engine.undo());
-    if (btnRedo) btnRedo.addEventListener('click', () => this.engine.redo());
+    if (btnUndo) btnUndo.addEventListener('click', () => this.performUndo());
+    if (btnRedo) btnRedo.addEventListener('click', () => this.performRedo());
 
     // Header Aktionen
     const btnNewMatch = document.getElementById('btn-new-match');
     const btnStats = document.getElementById('btn-stats');
     const btnSettings = document.getElementById('btn-settings');
+    const btnLiveRoom = document.getElementById('btn-live-room');
 
     if (btnNewMatch) btnNewMatch.addEventListener('click', () => this.openModal('modal-setup'));
     if (btnStats) btnStats.addEventListener('click', () => this.openStatsModal());
     if (btnSettings) btnSettings.addEventListener('click', () => this.openModal('modal-settings'));
+    if (btnLiveRoom) btnLiveRoom.addEventListener('click', () => this.openLiveRoomModal());
 
     // Modal Close Buttons
     document.querySelectorAll('.modal-close-btn').forEach(btn => {
@@ -674,8 +718,52 @@ class DartsApp {
     this.setMultiplierMode(1);
   }
 
-  handleDartInput(segmentCode, coords = null) {
+  performUndo() {
+    if (!this.engine) return;
+    if (this.roomSync && this.roomSync.isActive() && this.roomSync.role === 'CLIENT') {
+      if (this.roomSync.roomType === 'REMOTE' || this.roomSync.canLocalAct(this.engine)) {
+        this.roomSync.sendToHost({ type: 'PLAYER_ACTION', action: 'UNDO' });
+      }
+      return;
+    }
+    this.engine.undo();
+  }
+
+  performRedo() {
+    if (!this.engine) return;
+    if (this.roomSync && this.roomSync.isActive() && this.roomSync.role === 'CLIENT') {
+      if (this.roomSync.roomType === 'REMOTE' || this.roomSync.canLocalAct(this.engine)) {
+        this.roomSync.sendToHost({ type: 'PLAYER_ACTION', action: 'REDO' });
+      }
+      return;
+    }
+    this.engine.redo();
+  }
+
+  emitGameToast(message, extraClass = '') {
+    this.showToast(message, extraClass);
+    if (this.roomSync && this.roomSync.role === 'HOST') {
+      this.roomSync.broadcastLiveEvent('TOAST', { message, extraClass });
+    }
+  }
+
+  handleDartInput(segmentCode, coords = null, fromAuthoritativeRemote = false) {
     if (!this.engine || this.engine.isMatchOver) return;
+
+    if (!fromAuthoritativeRemote && this.roomSync && this.roomSync.isActive()) {
+      if (!this.roomSync.canLocalAct(this.engine)) {
+        return;
+      }
+      if (this.roomSync.role === 'CLIENT') {
+        this.roomSync.sendToHost({
+          type: 'PLAYER_ACTION',
+          action: 'DART',
+          payload: { segmentCode, coords }
+        });
+        return;
+      }
+    }
+
     this.caller.ensureAudioResumed();
 
     // Wurf-Event für Langzeit-Statistiken und Heatmap speichern
@@ -756,21 +844,48 @@ class DartsApp {
     if (display) display.textContent = this.sumInputBuffer || '0';
   }
 
-  submitSumScore(score) {
+  submitSumScore(score, fromAuthoritativeRemote = false, explicitDarts = 3, explicitCheckout = false) {
     if (!this.engine || this.engine.isMatchOver || !this.canUseSumInput()) return;
-    this.caller.ensureAudioResumed();
 
     const player = this.engine.getCurrentPlayer();
     if (!player) return;
 
-    if (this.engine.recordTurnSum) {
-      const isCheckoutMode = ['X01', 'CHECKOUT_121', 'CATCH_40'].includes(this.engine.gameMode);
-      const currentTargetRem = this.engine.getRemainingForSumInput
-        ? this.engine.getRemainingForSumInput(player)
-        : player.currentScore;
-      const remaining = currentTargetRem - score;
+    const isCheckoutMode = ['X01', 'CHECKOUT_121', 'CATCH_40'].includes(this.engine.gameMode);
+    const currentTargetRem = this.engine.getRemainingForSumInput
+      ? this.engine.getRemainingForSumInput(player)
+      : player.currentScore;
+    const remaining = currentTargetRem - score;
 
-      if (isCheckoutMode && score > 0 && remaining === 0) {
+    if (!fromAuthoritativeRemote && this.roomSync && this.roomSync.isActive()) {
+      if (!this.roomSync.canLocalAct(this.engine)) return;
+      if (this.roomSync.role === 'CLIENT') {
+        let validDarts = 3;
+        let isCheckout = false;
+        if (isCheckoutMode && score > 0 && remaining === 0) {
+          const ans = prompt(`Checkout ${score}! Mit wie vielen Darts beendet? (1, 2 oder 3):`, '3');
+          const parsedDarts = parseInt(ans, 10);
+          validDarts = [1, 2, 3].includes(parsedDarts) ? parsedDarts : 3;
+          isCheckout = true;
+        }
+        this.roomSync.sendToHost({
+          type: 'PLAYER_ACTION',
+          action: 'SUM',
+          payload: { score, validDarts, isCheckout }
+        });
+        const display = document.getElementById('sum-input-display');
+        if (display) display.textContent = '0';
+        this.sumInputBuffer = '';
+        return;
+      }
+    }
+
+    this.caller.ensureAudioResumed();
+
+    if (this.engine.recordTurnSum) {
+      if (fromAuthoritativeRemote) {
+        const simulated = this.engine.recordTurnSum(score, explicitDarts, explicitCheckout ? 1 : 0, explicitCheckout);
+        this.syncMatchDartsFromTurn(player, simulated);
+      } else if (isCheckoutMode && score > 0 && remaining === 0) {
         this.promptCheckoutDarts(score);
       } else {
         const simulated = this.engine.recordTurnSum(score, 3, 0, false);
@@ -818,7 +933,7 @@ class DartsApp {
     });
   }
 
-  updateUI() {
+  updateUI(skipHostPush = false) {
     if (!this.engine) return;
 
     this.syncInputModeAvailability();
@@ -846,11 +961,47 @@ class DartsApp {
     // 5. SVG Target-Glow auf dem Dartboard aktualisieren
     this.updateBoardTargetHighlights();
 
-    // 6. Undo/Redo Buttons Zustand
+    // 6. Online Zug-Sperre (Turn-Locking) prüfen
+    this.updateTurnLockOverlay();
+
+    // 7. Undo/Redo Buttons Zustand
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
-    if (btnUndo) btnUndo.disabled = (this.engine.historyStack.length === 0);
-    if (btnRedo) btnRedo.disabled = (this.engine.redoStack.length === 0);
+    if (this.roomSync && this.roomSync.isActive() && this.roomSync.role === 'CLIENT') {
+      const allowAct = this.roomSync.roomType === 'REMOTE' || this.roomSync.canLocalAct(this.engine);
+      if (btnUndo) btnUndo.disabled = !(allowAct && this.remoteCanUndo);
+      if (btnRedo) btnRedo.disabled = !(allowAct && this.remoteCanRedo);
+    } else {
+      if (btnUndo) btnUndo.disabled = (this.engine.historyStack.length === 0);
+      if (btnRedo) btnRedo.disabled = (this.engine.redoStack.length === 0);
+    }
+
+    // 8. Falls Host eines aktiven Raums: Zustand sofort an alle Peers übertragen
+    if (!skipHostPush && this.roomSync && this.roomSync.role === 'HOST') {
+      this.roomSync.pushFullStateToClients();
+    }
+  }
+
+  updateTurnLockOverlay() {
+    const banner = document.getElementById('turn-lock-banner');
+    const textEl = document.getElementById('turn-lock-text');
+    if (!banner || !this.engine || !this.roomSync) return;
+
+    if (!this.roomSync.isActive() || this.roomSync.roomType === 'REMOTE' || this.engine.isMatchOver) {
+      banner.hidden = true;
+      return;
+    }
+
+    const canAct = this.roomSync.canLocalAct(this.engine);
+    if (canAct) {
+      banner.hidden = true;
+    } else {
+      const current = this.engine.getCurrentPlayer();
+      if (textEl && current) {
+        textEl.textContent = `${current.name} ist am Oche – Live-Übertragung aktiv …`;
+      }
+      banner.hidden = false;
+    }
   }
 
   updateBoardTargetHighlights() {
@@ -1306,13 +1457,19 @@ class DartsApp {
         `;
       }
 
+      const isOwnOnlineSeat = this.roomSync?.isActive() &&
+        this.roomSync.roomType === 'ONLINE' &&
+        player.seatId &&
+        player.seatId === this.roomSync.localSeatId;
+
       card.innerHTML = `
         <div class="player-card-header">
           <div class="player-name-wrapper">
-            <span class="player-avatar" style="background:${player.color}">${player.isBot ? '🤖' : '🎯'}</span>
+            <span class="player-avatar" style="background:${player.color}">${player.isBot ? '🤖' : (player.avatar || '🎯')}</span>
             <span class="player-name">${player.name}</span>
           </div>
           <div class="player-score-badges">
+            ${isOwnOnlineSeat ? '<span class="badge rule-badge" style="font-size:0.68rem; padding:2px 6px;">DU</span>' : ''}
             ${extraBadgesHtml}
             ${player.handicap && mode === 'X01' ? `<span class="badge" style="background: rgba(255,255,255,0.12); font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;" title="Handikap: ${player.handicap > 0 ? '+' : ''}${player.handicap} Punkte">HC: ${player.handicap > 0 ? '+' : ''}${player.handicap}</span>` : ''}
             ${player.legsWon ? `<span class="badge leg-badge">Legs: ${player.legsWon}</span>` : ''}
@@ -1751,6 +1908,8 @@ class DartsApp {
       const profileId = (selectProfile && selectProfile.value) ? selectProfile.value : ('p_' + idx);
       const handicap = parseInt(row.dataset.handicap || '0', 10) || 0;
       const favDouble = row.dataset.favDouble || null;
+      const seatId = row.dataset.seatId || null;
+      const avatar = row.dataset.avatar || null;
 
       players.push({
         id: profileId,
@@ -1759,7 +1918,9 @@ class DartsApp {
         botAverage,
         color,
         handicap,
-        favDouble
+        favDouble,
+        seatId,
+        avatar
       });
     });
 
@@ -1793,6 +1954,10 @@ class DartsApp {
       countUpSegmentFilter,
       players
     };
+
+    if (this.roomSync && this.roomSync.role === 'HOST' && this.roomSync.roomType === 'ONLINE') {
+      this.roomSync.isMatchStarted = true;
+    }
 
     localStorage.setItem('darts_last_match_config', JSON.stringify(config));
     this.initGame(config);
@@ -1905,15 +2070,19 @@ class DartsApp {
       if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
         e.preventDefault();
         if (e.shiftKey) {
-          this.engine.redo();
+          this.performRedo();
         } else {
-          this.engine.undo();
+          this.performUndo();
         }
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
         e.preventDefault();
-        this.engine.redo();
+        this.performRedo();
+        return;
+      }
+
+      if (this.roomSync && this.roomSync.isActive() && !this.roomSync.canLocalAct(this.engine)) {
         return;
       }
 
@@ -1948,6 +2117,659 @@ class DartsApp {
           this.handleSumDigit('CLEAR');
         }
       }
+    });
+  }
+
+  /* ==========================================================================
+     LIVE-RAUM, TV-ARENA, OCHE-REMOTE & WEBRTC KAMERA INTEGRATION
+     ========================================================================== */
+  initLiveRoomUI() {
+    this.roomSync.onRoomStateChange = () => {
+      this.renderLiveRoomUI();
+      this.updateUI(true);
+    };
+
+    this.roomSync.onRemoteStreamChange = (localStream, remoteStreams) => {
+      const widget = document.getElementById('camera-pip-widget');
+      const localVid = document.getElementById('local-board-video');
+      const remoteVid = document.getElementById('remote-board-video');
+      const placeholder = document.getElementById('camera-pip-placeholder');
+      const camBtn = document.getElementById('btn-toggle-board-cam');
+
+      if (camBtn) {
+        camBtn.textContent = localStream ? '📷 Kamera aktiv' : '📷 Board-Kamera';
+        camBtn.classList.toggle('btn-primary', !!localStream);
+      }
+
+      const hasAny = !!localStream || (remoteStreams && remoteStreams.length > 0);
+      if (!widget) return;
+
+      if (!hasAny) {
+        widget.hidden = true;
+        if (localVid) localVid.srcObject = null;
+        if (remoteVid) remoteVid.srcObject = null;
+        return;
+      }
+
+      widget.hidden = false;
+      if (localVid) {
+        localVid.srcObject = localStream || null;
+        localVid.style.display = localStream ? 'block' : 'none';
+      }
+      if (remoteVid) {
+        const firstRemote = remoteStreams && remoteStreams.length > 0 ? remoteStreams[0] : null;
+        remoteVid.srcObject = firstRemote;
+        if (placeholder) {
+          placeholder.style.display = firstRemote ? 'none' : 'flex';
+        }
+      }
+    };
+
+    // Raum erstellen (TV + Remote vs. Online-Duell)
+    const btnCreateRemote = document.getElementById('btn-create-remote-room');
+    if (btnCreateRemote) {
+      btnCreateRemote.addEventListener('click', async () => {
+        btnCreateRemote.disabled = true;
+        try {
+          await this.roomSync.hostRoom('REMOTE');
+          this.renderLiveRoomUI();
+          this.showToast(`📺 TV-Raum ${this.roomSync.roomCode} bereit! Scanne jetzt den QR-Code.`, 'toast-info');
+        } catch (err) {
+          this.showToast(err.message || 'Raum konnte nicht gestartet werden.', 'toast-bust');
+        } finally {
+          btnCreateRemote.disabled = false;
+        }
+      });
+    }
+
+    const btnCreateOnline = document.getElementById('btn-create-online-room');
+    if (btnCreateOnline) {
+      btnCreateOnline.addEventListener('click', async () => {
+        btnCreateOnline.disabled = true;
+        try {
+          const players = await db.getPlayers();
+          const human = players.find(p => !p.isBot) || { name: 'Host (Spieler 1)', avatar: '🎯', color: '#00f0ff', favoriteDouble: 'D20' };
+          await this.roomSync.hostRoom('ONLINE', {
+            id: human.id,
+            name: human.name,
+            avatar: human.avatar,
+            color: human.color,
+            favDouble: human.favoriteDouble
+          });
+          this.renderLiveRoomUI();
+          this.showToast(`🌍 Online-Lobby ${this.roomSync.roomCode} eröffnet!`, 'toast-info');
+        } catch (err) {
+          this.showToast(err.message || 'Online-Raum konnte nicht erstellt werden.', 'toast-bust');
+        } finally {
+          btnCreateOnline.disabled = false;
+        }
+      });
+    }
+
+    // Raum per Code beitreten
+    const joinForm = document.getElementById('form-join-room');
+    if (joinForm) {
+      joinForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nameVal = document.getElementById('join-player-name')?.value.trim() || 'Gast';
+        const codeVal = document.getElementById('join-room-code')?.value.trim() || '';
+        const typeVal = document.getElementById('join-room-type')?.value || 'ONLINE';
+        const submitBtn = document.getElementById('btn-submit-join-room');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          await this.roomSync.joinRoom(codeVal, typeVal, {
+            name: nameVal,
+            avatar: typeVal === 'REMOTE' ? '📱' : '🦅'
+          });
+          this.renderLiveRoomUI();
+          if (typeVal === 'REMOTE') {
+            this.closeModals();
+            this.showToast(`📱 Als Oche-Fernbedienung mit Raum ${this.roomSync.roomCode} verbunden!`, 'toast-win');
+          } else {
+            this.showToast(`🌍 Mit Online-Lobby ${this.roomSync.roomCode} verbunden!`, 'toast-win');
+          }
+        } catch (err) {
+          this.showToast(err.message || 'Beitritt fehlgeschlagen.', 'toast-bust');
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+    }
+
+    // Native Share Sheet (Mobile / Safari / Chrome)
+    const btnNativeShare = document.getElementById('btn-native-share-room');
+    if (btnNativeShare) {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        btnNativeShare.hidden = false;
+        btnNativeShare.addEventListener('click', async () => {
+          try {
+            await navigator.share({
+              title: `🎯 Darts Master – Raum ${this.roomSync.roomCode}`,
+              text: this.roomSync.roomType === 'REMOTE'
+                ? 'Öffne den Link als Smartphone-Fernbedienung:'
+                : 'Tritt meinem Darts Master Online-Match bei:',
+              url: this.roomSync.getShareUrl()
+            });
+          } catch {}
+        });
+      }
+    }
+
+    // Online-Lobby Aktionen (Bot hinzufügen & Match konfigurieren)
+    const btnLobbyBot = document.getElementById('btn-lobby-add-bot');
+    if (btnLobbyBot) {
+      btnLobbyBot.addEventListener('click', () => {
+        this.roomSync.addBotToOnlineLobby(65);
+      });
+    }
+
+    const btnStartOnline = document.getElementById('btn-start-online-match');
+    if (btnStartOnline) {
+      btnStartOnline.addEventListener('click', () => {
+        this.prepareSetupWithOnlineLobby();
+      });
+    }
+
+    // TV-Arena-Ansicht umschalten
+    const toggleTvMode = () => {
+      const active = document.body.classList.toggle('tv-spectator-mode');
+      const btnBar = document.getElementById('btn-toggle-tv-arena');
+      if (btnBar) {
+        btnBar.textContent = active ? '⌨️ Eingabe zeigen' : '📺 TV-Arena';
+        btnBar.classList.toggle('btn-primary', active);
+      }
+      this.closeModals();
+    };
+
+    document.getElementById('btn-toggle-tv-arena')?.addEventListener('click', toggleTvMode);
+    document.getElementById('btn-enter-tv-spectator')?.addEventListener('click', toggleTvMode);
+
+    // Remote Audio Mute Toggle
+    const btnMute = document.getElementById('btn-toggle-remote-mute');
+    if (btnMute) {
+      btnMute.addEventListener('click', () => {
+        this.roomSync.setRemoteMute(!this.roomSync.remoteMuted);
+      });
+    }
+
+    // Board-Kamera Toggle
+    const btnCam = document.getElementById('btn-toggle-board-cam');
+    if (btnCam) {
+      btnCam.addEventListener('click', async () => {
+        try {
+          const started = await this.roomSync.toggleCamera();
+          this.showToast(
+            started ? '📷 Board-Kamera gestartet (nur Video, ohne Ton).' : '📷 Board-Kamera beendet.',
+            'toast-info'
+          );
+        } catch (err) {
+          this.showToast(err.message || 'Kamera konnte nicht aktiviert werden.', 'toast-bust');
+        }
+      });
+    }
+
+    // Schnell-Reaktionen
+    document.querySelectorAll('.reaction-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.roomSync.sendReaction(btn.dataset.emoji || '🎯', btn.dataset.text || '');
+      });
+    });
+
+    // Raum-Info öffnen & Raum verlassen
+    document.getElementById('btn-open-room-info')?.addEventListener('click', () => this.openLiveRoomModal());
+    document.getElementById('btn-leave-room-quick')?.addEventListener('click', () => {
+      this.roomSync.leaveRoom(false);
+      this.showToast('Live-Raum getrennt.', 'toast-info');
+    });
+    document.getElementById('btn-leave-room-modal')?.addEventListener('click', () => {
+      this.roomSync.leaveRoom(false);
+      this.renderLiveRoomUI();
+      this.showToast('Live-Raum geschlossen.', 'toast-info');
+    });
+
+    this.initCopyButtons();
+    this.initDraggableCameraPip();
+  }
+
+  openLiveRoomModal() {
+    this.renderLiveRoomUI();
+    this.openModal('modal-live-room');
+  }
+
+  renderLiveRoomUI() {
+    const active = this.roomSync.isActive();
+    const headerBtn = document.getElementById('btn-live-room');
+    const liveBar = document.getElementById('live-room-status-bar');
+    const viewDisc = document.getElementById('room-view-disconnected');
+    const viewConn = document.getElementById('room-view-connected');
+
+    if (headerBtn) {
+      headerBtn.classList.toggle('is-connected', active);
+      headerBtn.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡 Live / Online';
+    }
+
+    if (liveBar) {
+      liveBar.hidden = !active;
+      if (active) {
+        const peerCount = this.roomSync.getConnectedPeerCount();
+        const titleEl = document.getElementById('live-bar-title');
+        const peersEl = document.getElementById('live-bar-peers');
+        const tvBtn = document.getElementById('btn-toggle-tv-arena');
+        const muteBtn = document.getElementById('btn-toggle-remote-mute');
+
+        if (titleEl) {
+          titleEl.textContent = this.roomSync.roomType === 'REMOTE'
+            ? (this.roomSync.role === 'HOST' ? `📺 TV-SCOREBOARD (${this.roomSync.roomCode})` : `📱 OCHE-REMOTE (${this.roomSync.roomCode})`)
+            : `🌍 ONLINE-DUELL (${this.roomSync.roomCode})`;
+        }
+        if (peersEl) {
+          peersEl.textContent = this.roomSync.role === 'HOST'
+            ? `${peerCount} Gerät${peerCount === 1 ? '' : 'e'} gekoppelt`
+            : (peerCount > 0 ? 'Verbunden ✓' : 'Verbinde …');
+        }
+        if (tvBtn) {
+          tvBtn.hidden = !(this.roomSync.role === 'HOST' && this.roomSync.roomType === 'REMOTE');
+        }
+        if (muteBtn) {
+          muteBtn.hidden = !(this.roomSync.role === 'CLIENT' && this.roomSync.roomType === 'REMOTE');
+          muteBtn.textContent = this.roomSync.remoteMuted ? '🔇 Stumm (Echo-Schutz)' : '🔊 Handy-Ton aktiv';
+        }
+      }
+    }
+
+    if (!viewDisc || !viewConn) return;
+    viewDisc.hidden = active;
+    viewConn.hidden = !active;
+    if (!active) return;
+
+    const shareUrl = this.roomSync.getShareUrl();
+    const codeEl = document.getElementById('room-code-display');
+    const urlInput = document.getElementById('room-share-url');
+    const qrBox = document.getElementById('room-qr-container');
+    const modeLbl = document.getElementById('active-room-mode-label');
+
+    if (codeEl) codeEl.textContent = this.roomSync.roomCode;
+    if (urlInput) urlInput.value = shareUrl;
+    if (modeLbl) {
+      modeLbl.textContent = this.roomSync.roomType === 'REMOTE' ? 'TV + SMARTPHONE-REMOTE' : 'ONLINE-MULTIPLAYER LOBBY';
+    }
+    if (qrBox && shareUrl) {
+      try {
+        qrBox.innerHTML = generateQrSvgString(shareUrl, { size: 185, margin: 3 });
+      } catch (err) {
+        qrBox.textContent = this.roomSync.roomCode;
+      }
+    }
+
+    const isOnline = this.roomSync.roomType === 'ONLINE';
+    const isHost = this.roomSync.role === 'HOST';
+    const lobbySec = document.getElementById('online-lobby-section');
+    const remoteHint = document.getElementById('remote-pairing-hint');
+    const btnTvSpec = document.getElementById('btn-enter-tv-spectator');
+    const btnStartOnline = document.getElementById('btn-start-online-match');
+    const btnAddBot = document.getElementById('btn-lobby-add-bot');
+    const lobbyList = document.getElementById('online-lobby-players-list');
+
+    if (lobbySec) lobbySec.hidden = !isOnline;
+    if (remoteHint) remoteHint.hidden = isOnline;
+    if (btnTvSpec) btnTvSpec.hidden = !(isHost && !isOnline);
+    if (btnStartOnline) btnStartOnline.hidden = !(isHost && isOnline);
+    if (btnAddBot) btnAddBot.hidden = !(isHost && isOnline);
+
+    if (isOnline && lobbyList) {
+      const items = (this.roomSync.lobbyPlayers || []).map((lp) => {
+        const div = document.createElement('div');
+        div.className = 'lobby-player-item';
+        div.style.borderLeftColor = lp.color || '#00f0ff';
+        const selfTag = lp.seatId && lp.seatId === this.roomSync.localSeatId ? ' (Du)' : '';
+        const roleTag = lp.isHost ? '👑 Host' : (lp.isBot ? '🤖 KI-Bot' : '🌍 Online');
+        div.innerHTML = `
+          <span>${lp.avatar || '🎯'} ${lp.name}${selfTag}</span>
+          <span class="badge leg-badge">${roleTag}</span>
+        `;
+        return div;
+      });
+      lobbyList.replaceChildren(...items);
+    }
+  }
+
+  prepareSetupWithOnlineLobby() {
+    const container = document.getElementById('setup-players-container');
+    if (!container || !this.roomSync.lobbyPlayers.length) {
+      this.openModal('modal-setup');
+      return;
+    }
+
+    container.replaceChildren();
+    this.roomSync.lobbyPlayers.forEach((lp) => {
+      this.addSetupPlayerRow(lp.name, !!lp.isBot, lp.botAverage || 65);
+      const row = container.lastElementChild;
+      if (row) {
+        row.dataset.seatId = lp.seatId || '';
+        row.dataset.avatar = lp.avatar || '🎯';
+        row.dataset.favDouble = lp.favDouble || '';
+        const colorInput = row.querySelector('.player-color-input');
+        if (colorInput && lp.color) colorInput.value = lp.color;
+      }
+    });
+
+    this.openModal('modal-setup');
+  }
+
+  checkUrlRoomInvite() {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      const roomParam = url.searchParams.get('room');
+      const typeParam = (url.searchParams.get('type') || 'online').toUpperCase();
+      if (!roomParam) return;
+
+      // URL bereinigen, damit ein späterer Reload keinen ungewollten Neu-Beitritt erzwingt
+      window.history.replaceState({}, '', url.pathname);
+
+      if (typeParam === 'REMOTE') {
+        this.roomSync.joinRoom(roomParam, 'REMOTE', { name: 'Oche-Remote', avatar: '📱' })
+          .then(() => {
+            this.renderLiveRoomUI();
+            this.showToast(`📱 Automatisch als Fernbedienung mit Raum ${this.roomSync.roomCode} gekoppelt!`, 'toast-win');
+          })
+          .catch((err) => {
+            this.showToast(err.message || 'Kopplung fehlgeschlagen.', 'toast-bust');
+            this.openLiveRoomModal();
+          });
+      } else {
+        const codeInput = document.getElementById('join-room-code');
+        const typeSelect = document.getElementById('join-room-type');
+        if (codeInput) codeInput.value = RoomSyncManager.normalizeRoomCode(roomParam);
+        if (typeSelect) typeSelect.value = 'ONLINE';
+        this.openLiveRoomModal();
+        document.getElementById('join-player-name')?.focus();
+      }
+    } catch {}
+  }
+
+  executeAuthoritativeRemoteAction(action, payload = {}) {
+    if (!this.engine) return;
+    if (action === 'DART' && payload.segmentCode !== undefined) {
+      this.handleDartInput(payload.segmentCode, payload.coords || null, true);
+    } else if (action === 'SUM' && typeof payload.score === 'number') {
+      this.submitSumScore(payload.score, true, payload.validDarts || 3, !!payload.isCheckout);
+    } else if (action === 'UNDO') {
+      this.engine.undo();
+    } else if (action === 'REDO') {
+      this.engine.redo();
+    }
+  }
+
+  applyAuthoritativeSyncFromHost(msg) {
+    if (!msg || !msg.snapshot) return;
+
+    const isNewMatch = !this.engine ||
+      this.engine.gameMode !== msg.gameMode ||
+      this.currentMatchId !== msg.matchId;
+
+    if (isNewMatch) {
+      const cfg = msg.gameConfig || { gameMode: msg.gameMode || 'X01' };
+      this.currentMatchConfig = structuredClone(cfg);
+      this.currentMatchId = msg.matchId || ('match_' + Date.now());
+      this.currentMatchStartTime = msg.matchStartTime || Date.now();
+      this.engine = this.createGameEngine(cfg);
+      // Auf Client-Replikaten dürfen Bots niemals eigene lokale Timer starten (Host steuert Bots autoritativ!)
+      this.engine.triggerBotIfActive = () => {};
+      this.closeModals();
+    }
+
+    this.engine.restoreSnapshot(msg.snapshot);
+    this.remoteCanUndo = !!msg.canUndo;
+    this.remoteCanRedo = !!msg.canRedo;
+
+    if (!this.canUseSumInput()) {
+      this.switchInputMode('DARTS');
+    }
+    this.updateUI(true);
+  }
+
+  async playRemoteLiveEvent(eventType, payload = {}) {
+    if (eventType === 'DART_THROW' && payload.dart) {
+      this.caller.playDartHit(payload.dart);
+      if (this.dartboard) {
+        this.dartboard.addDartMarker(payload.dart.label, payload.index || 1);
+      }
+    } else if (eventType === 'TURN_END') {
+      this.caller.announceTurn(payload.turnSum || 0, !!payload.bust, !!payload.checkout);
+      if (this.dartboard) {
+        setTimeout(() => this.dartboard.clearMarkers(), 800);
+      }
+    } else if (eventType === '180') {
+      this.trigger180Overlay();
+    } else if (eventType === 'TOAST' && payload.message) {
+      this.showToast(payload.message, payload.extraClass || '');
+    } else if (eventType === 'MATCH_WON' && payload.matchRecord) {
+      const winner = this.engine?.players?.find(p => p.id === payload.winnerId) || this.engine?.players?.[0];
+      if (winner) {
+        if (this.engine.gameMode === 'JDC_CHALLENGE') {
+          this.caller.announceJdcMatchWin(winner, getJdcShirtRank(winner.currentScore));
+        } else {
+          this.caller.announceMatchWin(winner);
+        }
+        this.showWinnerModal(winner);
+      }
+
+      // Im Online-Duell speichert auch jeder Mitspieler das Match + alle Würfe in seiner eigenen IndexedDB!
+      if (this.roomSync && this.roomSync.roomType === 'ONLINE') {
+        try {
+          await db.saveMatch(payload.matchRecord);
+          if (Array.isArray(payload.matchDarts) && payload.matchDarts.length > 0) {
+            await db.saveDarts(payload.matchDarts);
+          }
+          this.showToast('Online-Match in deiner lokalen Statistik gespeichert 💾', 'toast-info');
+        } catch (err) {
+          console.warn('Lokale Speicherung des Online-Matches fehlgeschlagen:', err);
+        }
+      }
+    }
+  }
+
+  displayIncomingReaction(senderName, emoji, text) {
+    if (!this.roomSync?.remoteMuted) {
+      this.caller.playTone(880, 'sine', 0.08, 0.25);
+    }
+    this.showToast(`${emoji} <strong>${senderName}:</strong> ${text}`, 'toast-win');
+  }
+
+  /* ==========================================================================
+     Copy-Button mit Invoker Commands + Fallback & Screenreader-Live-Bubble
+     ========================================================================== */
+  initCopyButtons() {
+    const timers = new WeakMap();
+
+    const legacyCopy = (text) => {
+      const previousFocus = document.activeElement;
+      const field = Object.assign(document.createElement('textarea'), { value: text });
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+      document.body.append(field);
+      field.select();
+      try {
+        return document.execCommand('copy');
+      } finally {
+        field.remove();
+        previousFocus?.focus({ preventScroll: true });
+      }
+    };
+
+    const report = (button, ok) => {
+      const tip = button.nextElementSibling;
+      if (!tip) return;
+      clearTimeout(timers.get(button));
+      button.removeAttribute('data-copied');
+      button.removeAttribute('data-failed');
+      let message = ok ? 'Kopiert' : 'Fehler';
+      if (message === this.lastCopyAnnouncement) message += '\u00A0';
+      this.lastCopyAnnouncement = message;
+
+      tip.textContent = '';
+      void button.offsetWidth;
+      button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+      requestAnimationFrame(() => {
+        tip.textContent = message;
+      });
+      timers.set(button, setTimeout(() => {
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+        tip.textContent = '';
+      }, 2000));
+    };
+
+    const copy = async (button, target) => {
+      if (!button || !target) return;
+      const text = target.matches('input, textarea') ? target.value : target.innerText.trim();
+      if (!text) return;
+      try {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          if (!legacyCopy(text)) throw new Error('Copy failed');
+        }
+        report(button, true);
+      } catch {
+        report(button, false);
+      }
+    };
+
+    // Nur EINEN Pfad registrieren, damit Klicks niemals doppelt kopieren
+    if ('CommandEvent' in window) {
+      document.addEventListener('command', (event) => {
+        if (event.command && event.command.startsWith('--copy')) {
+          copy(event.source, event.target);
+        }
+      }, true);
+    } else {
+      document.addEventListener('click', (event) => {
+        if (event.defaultPrevented) return;
+        const button = event.target.closest('button[command^="--copy"]');
+        if (!button) return;
+        const target = document.getElementById(button.getAttribute('commandfor'));
+        if (target) copy(button, target);
+      });
+    }
+  }
+
+  /* ==========================================================================
+     Barrierefreies Dragging & Eck-Docking für das Kamera-PiP-Fenster
+     ========================================================================== */
+  initDraggableCameraPip() {
+    const draggable = document.getElementById('camera-pip-widget');
+    const handle = document.getElementById('camera-pip-drag-handle');
+    const btnDock = document.getElementById('btn-pip-dock');
+    const btnMin = document.getElementById('btn-pip-minimize');
+    const btnClose = document.getElementById('btn-pip-close');
+    const liveRegion = document.getElementById('pip-drag-live-region');
+    if (!draggable || !handle) return;
+
+    let offsetX = 0;
+    let offsetY = 0;
+    let dockCornerIndex = 0;
+
+    const announceMove = (desc) => {
+      if (!liveRegion) return;
+      liveRegion.textContent = `Kamera-Fenster ${desc}`;
+      setTimeout(() => {
+        liveRegion.textContent = '';
+      }, 1000);
+    };
+
+    const moveTo = (left, top) => {
+      draggable.style.right = 'auto';
+      draggable.style.bottom = 'auto';
+      const maxLeft = Math.max(0, window.innerWidth - draggable.offsetWidth);
+      const maxTop = Math.max(0, window.innerHeight - draggable.offsetHeight);
+      draggable.style.left = `${Math.max(0, Math.min(left, maxLeft))}px`;
+      draggable.style.top = `${Math.max(0, Math.min(top, maxTop))}px`;
+    };
+
+    handle.addEventListener('pointerdown', (event) => {
+      const control = event.target.closest('button, input, select, textarea, a');
+      if (event.button !== 0 || (control && control !== handle)) return;
+      const rect = draggable.getBoundingClientRect();
+      offsetX = event.clientX - rect.left;
+      offsetY = event.clientY - rect.top;
+      handle.setPointerCapture(event.pointerId);
+    });
+
+    handle.addEventListener('pointermove', (event) => {
+      if (!handle.hasPointerCapture(event.pointerId)) return;
+      handle.classList.add('dragging');
+      moveTo(event.clientX - offsetX, event.clientY - offsetY);
+    });
+
+    handle.addEventListener('lostpointercapture', () => {
+      if (handle.classList.contains('dragging')) {
+        handle.classList.remove('dragging');
+        announceMove('verschoben');
+      }
+    });
+
+    handle.addEventListener('keydown', (event) => {
+      const step = 15;
+      const rect = draggable.getBoundingClientRect();
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        moveTo(rect.left - step, rect.top);
+        announceMove('nach links bewegt');
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        moveTo(rect.left + step, rect.top);
+        announceMove('nach rechts bewegt');
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        moveTo(rect.left, rect.top - step);
+        announceMove('nach oben bewegt');
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        moveTo(rect.left, rect.top + step);
+        announceMove('nach unten bewegt');
+      }
+    });
+
+    // Klick-Alternative ohne Dragging: Wechsel durch die 4 Bildschirmecken
+    if (btnDock) {
+      btnDock.addEventListener('click', () => {
+        dockCornerIndex = (dockCornerIndex + 1) % 4;
+        const pad = 16;
+        const w = draggable.offsetWidth;
+        const h = draggable.offsetHeight;
+        const corners = [
+          { l: window.innerWidth - w - pad, t: window.innerHeight - h - pad, name: 'unten rechts angedockt' },
+          { l: pad, t: window.innerHeight - h - pad, name: 'unten links angedockt' },
+          { l: pad, t: pad + 60, name: 'oben links angedockt' },
+          { l: window.innerWidth - w - pad, t: pad + 60, name: 'oben rechts angedockt' }
+        ];
+        const target = corners[dockCornerIndex];
+        moveTo(target.l, target.t);
+        announceMove(target.name);
+      });
+    }
+
+    if (btnMin) {
+      btnMin.addEventListener('click', () => {
+        const min = draggable.classList.toggle('minimized');
+        btnMin.textContent = min ? '▢' : '_';
+      });
+    }
+
+    if (btnClose) {
+      btnClose.addEventListener('click', () => {
+        this.roomSync.stopCamera();
+        draggable.hidden = true;
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (draggable.hidden || !draggable.style.left) return;
+      const rect = draggable.getBoundingClientRect();
+      moveTo(rect.left, rect.top);
     });
   }
 }

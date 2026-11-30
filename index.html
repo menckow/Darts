@@ -56,6 +56,9 @@
       <button class="btn" id="btn-stats-h2h" title="Head-to-Head, Heatmap & Langzeit-Statistiken">
         📊 Statistiken & H2H
       </button>
+      <button class="btn btn-live-room" id="btn-live-room" title="TV-Fernbedienung koppeln oder Online-Duell starten">
+        📡 Live / Online
+      </button>
       <button class="btn btn-primary" id="btn-new-match" title="Neues Spiel konfigurieren">
         🎯 Neues Match
       </button>
@@ -67,6 +70,41 @@
 
   <!-- Haupt-Spielfeld (Oche Arena) -->
   <main class="main-arena">
+
+    <!-- Live-Raum Status- & Reaktionsleiste (nur bei aktivem Raum sichtbar) -->
+    <div class="live-room-bar" id="live-room-status-bar" hidden>
+      <div class="live-room-meta">
+        <span class="live-dot" aria-hidden="true"></span>
+        <strong id="live-bar-title">RAUM AKTIV</strong>
+        <span class="badge leg-badge" id="live-bar-peers">0 verbunden</span>
+      </div>
+
+      <div class="live-reactions-strip" role="group" aria-label="Schnell-Reaktionen senden">
+        <button type="button" class="reaction-btn" data-emoji="👏" data-text="Stark!">👏</button>
+        <button type="button" class="reaction-btn" data-emoji="🎯" data-text="Nice Dart!">🎯</button>
+        <button type="button" class="reaction-btn" data-emoji="🔥" data-text="On Fire!">🔥</button>
+        <button type="button" class="reaction-btn" data-emoji="😅" data-text="Knapp vorbei!">😅</button>
+        <button type="button" class="reaction-btn" data-emoji="🤝" data-text="Good Darts!">🤝</button>
+      </div>
+
+      <div class="live-room-actions">
+        <button type="button" class="btn btn-sm" id="btn-toggle-tv-arena" hidden title="Eingabefelder auf dem TV ausblenden">
+          📺 TV-Arena
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-toggle-remote-mute" hidden title="Audio auf der Fernbedienung umschalten">
+          🔇 Stumm (Echo-Schutz)
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-toggle-board-cam" title="Live-Dartboard-Kamera (ohne Mikrofon) an/aus">
+          📷 Board-Kamera
+        </button>
+        <button type="button" class="btn btn-sm" id="btn-open-room-info" title="QR-Code &amp; Einladungs-Link anzeigen">
+          🔗 QR / Code
+        </button>
+        <button type="button" class="btn btn-sm btn-danger" id="btn-leave-room-quick" title="Raum verlassen">
+          ✕ Trennen
+        </button>
+      </div>
+    </div>
 
     <!-- Adaptiver Modus-Banner -->
     <!-- 1. X01 Checkout Guide Banner -->
@@ -125,6 +163,14 @@
 
     <!-- Interaktiver Eingabebereich -->
     <section class="input-interactive-section">
+
+      <!-- Online Zug-Sperre (wird angezeigt, wenn ein Online-Mitspieler oder Bot am Zug ist) -->
+      <div class="turn-lock-overlay" id="turn-lock-banner" hidden>
+        <div class="turn-lock-box">
+          <span class="turn-lock-spinner" aria-hidden="true">⏳</span>
+          <span id="turn-lock-text">Mitspieler wirft gerade – Live-Übertragung aktiv …</span>
+        </div>
+      </div>
 
       <!-- MODUS 1: Dart-für-Dart Eingabe (Dartboard + Segmenttasten) -->
       <div class="input-darts-grid" id="input-section-darts">
@@ -907,6 +953,148 @@
     </div>
   </div>
 
+  <!-- Modal: Live-Raum, TV-Fernbedienung & Online-Multiplayer -->
+  <div class="app-modal" id="modal-live-room">
+    <div class="modal-content" style="max-width: 720px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📡 Live-Raum, TV-Remote &amp; Online-Duell</h2>
+        <button class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
+      </div>
+      <div class="modal-body">
+
+        <!-- ANSICHT 1: Raum erstellen oder beitreten -->
+        <div id="room-view-disconnected">
+          <div class="room-mode-cards-grid">
+            <div class="room-option-card">
+              <div class="room-card-icon" aria-hidden="true">📺 + 📱</div>
+              <h3>TV + Smartphone-Remote</h3>
+              <p>Nutze diesen Bildschirm als großes Scoreboard und scanne den QR-Code mit deinem Handy als kompakte Oche-Fernbedienung.</p>
+              <button type="button" class="btn btn-primary" id="btn-create-remote-room" style="width: 100%; margin-top: auto;">
+                📺 TV-Scoreboard-Raum starten
+              </button>
+            </div>
+
+            <div class="room-option-card">
+              <div class="room-card-icon" aria-hidden="true">🌍 ⚔️ 🎯</div>
+              <h3>Online-Duell (Oche-zu-Oche)</h3>
+              <p>Spiele alle 11 Spielmodi live übers Internet gegen Freunde an eigenen Boards – inkl. Zug-Sperre, optionaler Board-Kamera &amp; Statistik-Speicherung.</p>
+              <button type="button" class="btn btn-primary" id="btn-create-online-room" style="width: 100%; margin-top: auto;">
+                🌍 Online-Lobby eröffnen
+              </button>
+            </div>
+          </div>
+
+          <div class="room-join-box">
+            <h3 style="margin-bottom: 10px; font-size: 1rem; color: var(--accent-gold);">🔑 Bestehendem Raum per Code beitreten</h3>
+            <form id="form-join-room">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="join-player-name">Dein Spielername</label>
+                  <input type="text" id="join-player-name" class="form-control" value="Spieler 2" maxlength="24" required />
+                </div>
+                <div class="form-group">
+                  <label for="join-room-code">6-stelliger Raum-Code</label>
+                  <input type="text" id="join-room-code" class="form-control" placeholder="z. B. K7P492" maxlength="8" style="text-transform: uppercase; font-family: var(--font-mono); font-weight: 800; letter-spacing: 2px;" required />
+                </div>
+                <div class="form-group">
+                  <label for="join-room-type">Rolle</label>
+                  <select id="join-room-type" class="form-control">
+                    <option value="ONLINE" selected>🌍 Online-Mitspieler</option>
+                    <option value="REMOTE">📱 Smartphone-Fernbedienung</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display: flex; justify-content: flex-end;">
+                <button type="submit" class="btn btn-primary" id="btn-submit-join-room">Raum beitreten ➔</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ANSICHT 2: Aktiver Raum & Live-Lobby -->
+        <div id="room-view-connected" hidden>
+          <div class="active-room-grid">
+            <div class="qr-pairing-card">
+              <span class="num-caption" id="active-room-mode-label">TV + REMOTE KOPPLUNG</span>
+              <div id="room-qr-container" class="qr-svg-box"></div>
+              <div class="room-code-copy-row">
+                <code id="room-code-display" class="room-code-pill">------</code>
+                <span class="copy">
+                  <button type="button" class="btn btn-sm copy-button" command="--copy" commandfor="room-code-display" aria-label="Raum-Code kopieren">
+                    <span class="copy-icon" aria-hidden="true">📋</span> Code
+                  </button>
+                  <span class="tip" role="status"></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="room-details-col">
+              <div class="form-group">
+                <label for="room-share-url">Direkter Einladungs- &amp; Kopplungs-Link</label>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                  <input type="text" id="room-share-url" class="form-control" readonly style="flex: 1; min-width: 180px; font-size: 0.82rem; font-family: var(--font-mono);" />
+                  <span class="copy">
+                    <button type="button" class="btn btn-sm copy-button" command="--copy" commandfor="room-share-url" aria-label="Einladungs-Link kopieren">
+                      <span class="copy-icon" aria-hidden="true">📋</span> Kopieren
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                  <button type="button" class="btn btn-sm" id="btn-native-share-room" hidden>📤 Teilen</button>
+                </div>
+              </div>
+
+              <!-- Online-Lobby Teilnehmerliste -->
+              <div id="online-lobby-section" hidden>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                  <label style="margin: 0; font-size: 0.82rem; font-weight: 800; color: var(--accent-gold); text-transform: uppercase;">
+                    👥 Online-Lobby Teilnehmer
+                  </label>
+                  <button type="button" class="btn btn-sm" id="btn-lobby-add-bot" style="font-size: 0.78rem; padding: 4px 8px;">
+                    + 🤖 Bot hinzufügen
+                  </button>
+                </div>
+                <div id="online-lobby-players-list" class="lobby-players-list"></div>
+              </div>
+
+              <!-- TV-Remote Hinweisbox -->
+              <div id="remote-pairing-hint" class="remote-hint-box">
+                Scanne den QR-Code einfach mit der Kamera deines Smartphones. Das Handy verbindet sich sofort als Fernbedienung (automatisch stummgeschaltet gegen Echo).
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer" style="padding: 16px 0 0; margin-top: 16px;">
+            <button type="button" class="btn btn-danger" id="btn-leave-room-modal">Raum schließen / trennen</button>
+            <button type="button" class="btn" id="btn-enter-tv-spectator" hidden>📺 TV-Arena-Vollansicht</button>
+            <button type="button" class="btn btn-primary" id="btn-start-online-match" hidden>🎯 Spielmodus wählen &amp; Starten</button>
+            <button type="button" class="btn btn-primary modal-close-btn" id="btn-continue-room">Zum Spielfeld</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Schwebendes WebRTC Live-Board-Kamera Fenster (Picture-in-Picture) -->
+  <aside class="camera-pip-widget" id="camera-pip-widget" hidden aria-label="Live Dartboard Kamera">
+    <div class="camera-pip-header">
+      <button type="button" class="drag-handle" id="camera-pip-drag-handle" aria-label="Kamera-Fenster verschieben. Pfeiltasten zum Bewegen nutzen.">
+        <span aria-hidden="true">⠿</span> 📷 Live-Board
+      </button>
+      <div class="camera-pip-controls">
+        <button type="button" class="pip-ctrl-btn" id="btn-pip-dock" aria-label="Kamera in nächste Bildschirmecke setzen" title="Ecke wechseln">◰</button>
+        <button type="button" class="pip-ctrl-btn" id="btn-pip-minimize" aria-label="Kamera-Fenster minimieren oder vergrößern" title="Minimieren">_</button>
+        <button type="button" class="pip-ctrl-btn pip-close" id="btn-pip-close" aria-label="Eigene Kamera beenden und Fenster schließen" title="Schließen">✕</button>
+      </div>
+    </div>
+    <div class="camera-pip-body" id="camera-pip-body">
+      <video id="remote-board-video" autoplay playsinline muted></video>
+      <video id="local-board-video" class="local-self-video" autoplay playsinline muted></video>
+      <div class="camera-pip-placeholder" id="camera-pip-placeholder">Warte auf Gegner-Kamera …</div>
+    </div>
+  </aside>
+  <div class="visually-hidden" id="pip-drag-live-region" aria-live="polite"></div>
+
   <!-- 180 Fullscreen Celebration Overlay -->
   <div class="overlay-180" id="overlay-180">
     <div class="text-180">180!</div>
@@ -916,7 +1104,8 @@
   <!-- Toast Benachrichtigungen -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- JavaScript Initialisierung -->
+  <!-- Lokales WebRTC PeerJS Bundle & App-Controller -->
+  <script src="js/vendor/peerjs.min.js"></script>
   <script type="module" src="js/ui/app.js"></script>
 </body>
 </html>

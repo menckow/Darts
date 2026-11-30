@@ -49,6 +49,9 @@ Die Anwendung läuft **100% clientseitig im Webbrowser**: Es werden weder extern
   - Retro-Soundeffekte (Dart-Treffer, Chimes, Cheer) generiert via Web Audio API.
 - **Smarte KI-Bots:** 4 konfigurierbare Darts-Bots (Rookie Rick bis Master Max) mit historisch realistischen Averages von 35 bis 95+.
 - **PDC-Checkout-Guide:** Dynamische Restwert-Berechnung von 2 bis 170 mit Bogey-Erkennung und Spieler-Lieblingsdoppel.
+- **Live-Raum-Sync & Online-Multiplayer (Zero-Config WebRTC):**
+  - *TV + Smartphone-Remote:* QR-Code am Smart-TV/Monitor scannen und das Smartphone sofort als kompakte Oche-Fernbedienung nutzen (inkl. bühnenfüllender **TV-Arena-Ansicht** und automatischem Echo-Schutz).
+  - *Online-Duell (Oche-zu-Oche):* Alle 11 Spielmodi live übers Internet gegen Freunde an eigenen Boards spielen – mit Live-Lobby, autoritativer Zug-Sperre, Schnell-Reaktionen, beidseitiger Statistik-/Heatmap-Speicherung und optionaler **Live-Board-Kamera** (Bild-in-Bild, rein Video ohne Mikrofon).
 - **Offline & Sicher:** Speicherung in lokaler IndexedDB mit automatischem Fallback, CSV-Export und PDC-Matchbericht zum Ausdrucken.
 
 ---
@@ -240,6 +243,11 @@ Darts/
 ├── css/
 │   └── style.css           # Styling, Themes, Responsivität & Print-CSS
 ├── js/
+│   ├── vendor/
+│   │   └── peerjs.min.js   # Lokales WebRTC Peer-to-Peer Bundle (Zero-CDN)
+│   ├── net/
+│   │   ├── qr-svg.js       # Lokaler ISO-QR-Code SVG-Generator (ohne Drittanbieter-API)
+│   │   └── room-sync.js    # Live-Raum, TV-Remote, Online-Lobby & Board-Kamera Engine
 │   ├── engine/
 │   │   ├── darts-math.js   # Checkout-Tabellen, JDC-Ränge, Geometrie & taktische KI-Bots
 │   │   ├── game-state.js   # X01 Game-Engine, Undo/Redo & State-Management
