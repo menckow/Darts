@@ -55,7 +55,12 @@ export class DartsHeatmap {
 
     for (const d of this.darts) {
       if (!d.segment) continue;
-      const key = `${d.multiplier > 1 ? (d.multiplier === 2 ? 'D' : 'T') : 'S'}${d.segment}`;
+      let key;
+      if (d.segment === 25) {
+        key = d.multiplier === 2 ? 'BULL' : '25';
+      } else {
+        key = `${d.multiplier > 1 ? (d.multiplier === 2 ? 'D' : 'T') : 'S'}${d.segment}`;
+      }
       segmentCounts[key] = (segmentCounts[key] || 0) + 1;
       if (segmentCounts[key] > maxHits) maxHits = segmentCounts[key];
     }
@@ -64,11 +69,9 @@ export class DartsHeatmap {
     const svg = (this.boardContainer ? this.boardContainer.querySelector('svg') : null) || document.getElementById('heatmap-dartboard-svg') || document.querySelector('#heatmap-board-mount svg');
     if (!svg) return;
 
-    // Reset all segments
-    svg.querySelectorAll('[data-segment]').forEach(el => {
-      const segVal = parseInt(el.dataset.segment, 10);
-      const multVal = parseInt(el.dataset.multiplier, 10);
-      const key = `${multVal > 1 ? (multVal === 2 ? 'D' : 'T') : 'S'}${segVal}`;
+    // Reset & color all segments using exact data-segment codes ('S20', 'D20', 'T20', '25', 'BULL')
+    svg.querySelectorAll('.board-segment[data-segment]').forEach(el => {
+      const key = el.dataset.segment;
       const count = segmentCounts[key] || 0;
 
       if (count > 0) {

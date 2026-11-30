@@ -333,6 +333,52 @@ export class CallerEngine {
     this.speak(`${player.name} is eliminated!`);
   }
 
+  announceKillerActivated(player) {
+    if (this.soundEnabled && this.audioCtx) {
+      this.ensureAudioResumed();
+      this.playTone(440, 'sawtooth', 0.12, this.sfxVolume * 0.6);
+      setTimeout(() => this.playTone(880, 'sawtooth', 0.28, this.sfxVolume * 0.7), 110);
+    }
+    this.speak(`${player.name} is a Killer!`);
+  }
+
+  announceScoreHalved(player) {
+    if (this.soundEnabled && this.audioCtx) {
+      this.ensureAudioResumed();
+      this.playTone(330, 'sawtooth', 0.16, this.sfxVolume * 0.55);
+      setTimeout(() => this.playTone(165, 'sawtooth', 0.3, this.sfxVolume * 0.6), 140);
+    }
+    this.speak(`Score halved!`);
+  }
+
+  announceJdcShanghaiBonus(player, num) {
+    this.playFanfare();
+    setTimeout(() => {
+      this.speak(`Shanghai on ${num}! One hundred bonus points!`);
+    }, 220);
+  }
+
+  announceStageCleared(player, targetLevel, dartsUsed) {
+    this.synthesizeChime('chime_high');
+    setTimeout(() => {
+      this.speak(`${targetLevel} checked in ${dartsUsed} darts!`);
+    }, 180);
+  }
+
+  announceCatch40Scored(player, targetVal, points) {
+    this.synthesizeChime('chime_mid');
+    setTimeout(() => {
+      this.speak(`${targetVal} checked! ${points} ${points === 1 ? 'point' : 'points'}!`);
+    }, 180);
+  }
+
+  announceJdcMatchWin(player, shirtRank) {
+    this.playFanfare();
+    setTimeout(() => {
+      this.speak(`Challenge complete! ${player.name} scores ${player.currentScore} points, ${shirtRank.name}!`);
+    }, 300);
+  }
+
   announceRequirement(score) {
     if (score <= 170 && score > 1) {
       this.speak(`You require ${score}`);

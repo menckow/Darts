@@ -2,8 +2,29 @@
 <html lang="de" class="theme-pdc">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Darts Master Scoreboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Darts Master – Scoreboard &amp; Analytics</title>
+  <meta name="description" content="Professionelle Darts-Scoreboard- und Trainings-App mit 11 Spielmodi, Scolia-Style Heatmaps, KI-Bots und Audio-Caller. 100% offline-fähig.">
+  <meta name="theme-color" content="#080c14">
+
+  <!-- iOS / iPadOS Standalone Kiosk Support -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Darts Master">
+
+  <!-- OpenGraph / Link Preview (WhatsApp, Discord, iMessage) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="🎯 Darts Master – Scoreboard &amp; Analytics">
+  <meta property="og:description" content="11 Spiel- &amp; Trainingsmodi (X01, Cricket, JDC Challenge, 121, Killer, Catch 40 u.v.m.), Scolia-Heatmaps &amp; KI-Bots direkt im Browser.">
+  <meta property="og:image" content="/assets/og-preview.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Icons & Web App Manifest -->
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -38,8 +59,8 @@
       <button class="btn btn-primary" id="btn-new-match" title="Neues Spiel konfigurieren">
         🎯 Neues Match
       </button>
-      <button class="btn" id="btn-settings" title="Einstellungen & Themes">
-        ⚙️
+      <button class="btn" id="btn-settings" title="Einstellungen & Themes" aria-label="Einstellungen und Themes">
+        <span aria-hidden="true">⚙️</span>
       </button>
     </div>
   </header>
@@ -65,6 +86,11 @@
 
     <!-- 4. Shanghai Runden- & Instant-Win Banner -->
     <div class="mode-info-banner shanghai-banner" id="shanghai-banner" style="display: none;">
+      <!-- Dynamischer Inhalt via app.js -->
+    </div>
+
+    <!-- 5. Universeller Spezial-Banner für neue Modi (121, Catch 40, JDC, Halve-It, Killer, Count-Up) -->
+    <div class="mode-info-banner custom-mode-banner" id="custom-mode-banner" style="display: none;">
       <!-- Dynamischer Inhalt via app.js -->
     </div>
 
@@ -201,7 +227,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title">🎯 Neues Match konfigurieren</h2>
-        <button class="modal-close-btn">&times;</button>
+        <button class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
       </div>
       <form id="setup-match-form">
         <div class="modal-body">
@@ -210,11 +236,23 @@
           <div class="form-group" style="margin-bottom: 20px;">
             <label for="setup-game-mode" style="color: var(--accent-gold); font-size: 0.95rem;">🎯 Spielmodus auswählen</label>
             <select id="setup-game-mode" class="form-control" style="font-size: 1.05rem; font-weight: 700;">
-              <option value="X01" selected>🎯 X01 (301, 501, 701, 901)</option>
-              <option value="CRICKET">🏏 Cricket & Cut-Throat</option>
-              <option value="AROUND_THE_CLOCK">⏰ Around The Clock (1–20 + Bull)</option>
-              <option value="BOBS_27">🔥 Bob's 27 (Doppel-Training)</option>
-              <option value="SHANGHAI">⚡ Shanghai (Party & Instant-Win)</option>
+              <optgroup label="Klassiker & Wettkampf">
+                <option value="X01" selected>🎯 X01 (301, 501, 701, 901)</option>
+                <option value="CRICKET">🏏 Cricket &amp; Cut-Throat</option>
+                <option value="JDC_CHALLENGE">🏅 JDC Challenge (3-Phasen Academy Benchmark)</option>
+              </optgroup>
+              <optgroup label="Checkout- &amp; Scoring-Training">
+                <option value="CHECKOUT_121">🪜 121 Checkout-Ladder (Finish-Training)</option>
+                <option value="CATCH_40">🎯 Catch 40 (Finishes 61–100)</option>
+                <option value="BOBS_27">🔥 Bob's 27 (Doppel-Training)</option>
+                <option value="COUNT_UP">🚀 Count-Up / Highscore (Power-Scoring)</option>
+                <option value="AROUND_THE_CLOCK">⏰ Around The Clock (1–20 + Bull)</option>
+              </optgroup>
+              <optgroup label="Party &amp; Multiplayer">
+                <option value="KILLER">🔪 Killer (Zahlenfeld, Leben &amp; Elimination)</option>
+                <option value="HALVE_IT">➗ Halve-It / Split Score</option>
+                <option value="SHANGHAI">⚡ Shanghai (Party &amp; Instant-Win)</option>
+              </optgroup>
             </select>
           </div>
 
@@ -319,12 +357,186 @@
           <!-- Modus-spezifische Optionen: Shanghai -->
           <div id="mode-options-shanghai" class="mode-options-section" style="display: none;">
             <div class="form-group">
-              <label for="setup-shanghai-rounds">Runden & Segmente</label>
+              <label for="setup-shanghai-rounds">Runden &amp; Segmente</label>
               <select id="setup-shanghai-rounds" class="form-control">
                 <option value="1-7" selected>Klassisch 1–7 (7 Runden, schnelle Party-Runde)</option>
                 <option value="10-15">Runden 10–15 (6 Runden)</option>
                 <option value="15-20_BULL">Runden 15–20 + Bull (7 Runden)</option>
                 <option value="1-20">Volle Distanz 1–20 (20 Runden)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Modus-spezifische Optionen: 121 Checkout-Ladder -->
+          <div id="mode-options-c121" class="mode-options-section" style="display: none;">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setup-c121-darts">Darts pro Stufe</label>
+                <select id="setup-c121-darts" class="form-control">
+                  <option value="6">6 Darts (2 Aufnahmen – Pro)</option>
+                  <option value="9" selected>9 Darts (3 Aufnahmen – Klassisch)</option>
+                  <option value="12">12 Darts (4 Aufnahmen – Einsteiger)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setup-c121-fail">Bei Fehlschlag</label>
+                <select id="setup-c121-fail" class="form-control">
+                  <option value="MINUS_ONE" selected>-1 zurück (Minimum 121)</option>
+                  <option value="SAFE_HAVEN">Safe-Haven (Erreichte Stufe bleibt sicher)</option>
+                  <option value="RESET_121">Hardcore-Reset (Zurück auf 121)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setup-c121-end-mode">Spielende durch</label>
+                <select id="setup-c121-end-mode" class="form-control">
+                  <option value="ATTEMPTS" selected>Feste Anzahl Stufenversuche</option>
+                  <option value="TARGET">Erreichen einer Zielstufe</option>
+                </select>
+              </div>
+              <div class="form-group" id="group-c121-attempts">
+                <label for="setup-c121-attempts">Stufenversuche</label>
+                <select id="setup-c121-attempts" class="form-control">
+                  <option value="10">10 Versuche (Kurz)</option>
+                  <option value="15" selected>15 Versuche (Standard)</option>
+                  <option value="20">20 Versuche (Ausdauer)</option>
+                </select>
+              </div>
+              <div class="form-group" id="group-c121-target" style="display: none;">
+                <label for="setup-c121-target">Zielstufe (Checkout)</label>
+                <select id="setup-c121-target" class="form-control">
+                  <option value="125">125 checken</option>
+                  <option value="130" selected>130 checken</option>
+                  <option value="140">140 checken</option>
+                  <option value="170">170 (Big Fish) checken</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modus-spezifische Optionen: Catch 40 -->
+          <div id="mode-options-catch40" class="mode-options-section" style="display: none;">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setup-catch40-length">Session-Umfang (max. 6 Darts / Ziel)</label>
+                <select id="setup-catch40-length" class="form-control">
+                  <option value="40" selected>Volle Distanz: Alle 40 Finishes (61–100)</option>
+                  <option value="20">Halbdistanz: 20 Finishes (61–100 Querschnitt)</option>
+                  <option value="10">Kurz-Session: 10 Finishes (Schnelltest)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setup-catch40-order">Reihenfolge</label>
+                <select id="setup-catch40-order" class="form-control">
+                  <option value="ASCENDING" selected>Aufsteigend (61 ➔ 100)</option>
+                  <option value="RANDOM">Zufällig gemischt</option>
+                </select>
+              </div>
+            </div>
+            <small style="color: var(--text-muted); display: block; margin-top: -6px; margin-bottom: 12px;">
+              Offizielle Wertung: 2 Darts = 3 Pkt • 3 Darts = 2 Pkt (bei 99: 3 Pkt) • 4–6 Darts = 1 Pkt.
+            </small>
+          </div>
+
+          <!-- Modus-spezifische Optionen: JDC Challenge -->
+          <div id="mode-options-jdc" class="mode-options-section" style="display: none;">
+            <div class="form-group" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
+              <strong style="color: var(--accent-gold); display: block; margin-bottom: 4px;">🏅 Offizielles JDC-Academy-Regelwerk (19 Aufnahmen / 57 Darts)</strong>
+              <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">
+                • <strong>Phase 1:</strong> Shanghai 10–15 (+100 Bonus bei echtem Shanghai)<br>
+                • <strong>Phase 2:</strong> Doubles Around the World D1–D20 + Bull (je <strong>1 Dart</strong> pro Doppel: 50 Pkt, Bullseye: 100 Pkt)<br>
+                • <strong>Phase 3:</strong> Shanghai 15–20 (+100 Bonus) — inkl. offizieller JDC-Shirt-Graduierung!
+              </span>
+            </div>
+          </div>
+
+          <!-- Modus-spezifische Optionen: Halve-It / Split Score -->
+          <div id="mode-options-halveit" class="mode-options-section" style="display: none;">
+            <div class="form-group">
+              <label for="setup-halveit-preset">Runden-Sequenz &amp; Regelwerk</label>
+              <select id="setup-halveit-preset" class="form-control">
+                <option value="SPLIT_SCORE" selected>Split-Score Klassik (Start 40 Pkt: 15, 16, Double, 17, 18, Triple, 19, 20, Bull)</option>
+                <option value="PUB_41">Pub Halve-It mit 41 (Start 0 Pkt: 20, 19, Double, 18, 17, Triple, 16, Exakt-41, Bull)</option>
+              </select>
+              <small style="color: var(--text-muted); display: block; margin-top: 6px;">
+                Bei einer Nullrunde wird der Gesamtpunktestand halbiert (ungerade Punkte werden aufgerundet).
+              </small>
+            </div>
+          </div>
+
+          <!-- Modus-spezifische Optionen: Killer -->
+          <div id="mode-options-killer" class="mode-options-section" style="display: none;">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setup-killer-assign">Zahlenvergabe (1–20)</label>
+                <select id="setup-killer-assign" class="form-control">
+                  <option value="RANDOM" selected>Zufällige Zahl beim Start</option>
+                  <option value="THROW">Einwurf-Phase (1 Dart pro Spieler)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="setup-killer-lives">Startleben</label>
+                <select id="setup-killer-lives" class="form-control">
+                  <option value="3" selected>3 Leben (Klassisch)</option>
+                  <option value="5">5 Leben (Langdistanz)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setup-killer-hit-rule">Treffer-Wertung als Killer</label>
+                <select id="setup-killer-hit-rule" class="form-control">
+                  <option value="DOUBLE_ONLY" selected>Nur Doppel zählt (1 Leben Abzug)</option>
+                  <option value="ANY_RING">Alle Ringe (Single=1, Double=2, Triple=3)</option>
+                </select>
+              </div>
+              <div class="form-group" style="display: flex; flex-direction: column; justify-content: center;">
+                <label style="cursor: pointer; display: flex; align-items: center; gap: 8px; margin-top: 15px;">
+                  <input type="checkbox" id="setup-killer-suicide" checked />
+                  <span>Selbstschaden bei Eigentreffer als Killer</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modus-spezifische Optionen: Count-Up / Highscore -->
+          <div id="mode-options-countup" class="mode-options-section" style="display: none;">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="setup-countup-goal-mode">Spielziel</label>
+                <select id="setup-countup-goal-mode" class="form-control">
+                  <option value="ROUNDS" selected>Feste Aufnahmen-Anzahl (Count-Up)</option>
+                  <option value="RACE_SCORE">Ziel-Score-Rennen (Highscore Race)</option>
+                </select>
+              </div>
+              <div class="form-group" id="group-countup-rounds">
+                <label for="setup-countup-rounds">Aufnahmen (Runden)</label>
+                <select id="setup-countup-rounds" class="form-control">
+                  <option value="8" selected>8 Aufnahmen (24 Darts – Klassisch)</option>
+                  <option value="10">10 Aufnahmen (30 Darts)</option>
+                  <option value="15">15 Aufnahmen (45 Darts)</option>
+                  <option value="20">20 Aufnahmen (60 Darts)</option>
+                </select>
+              </div>
+              <div class="form-group" id="group-countup-target" style="display: none;">
+                <label for="setup-countup-target">Zielpunktzahl</label>
+                <select id="setup-countup-target" class="form-control">
+                  <option value="300">300 Punkte</option>
+                  <option value="500" selected>500 Punkte</option>
+                  <option value="750">750 Punkte</option>
+                  <option value="1000">1000 Punkte</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="setup-countup-filter">Segment-Fokus</label>
+              <select id="setup-countup-filter" class="form-control">
+                <option value="ALL" selected>Alle Felder zählen (Standard Scoring)</option>
+                <option value="20">Nur 20er Segment (S20 / D20 / T20)</option>
+                <option value="19">Nur 19er Segment (S19 / D19 / T19)</option>
+                <option value="18">Nur 18er Segment (S18 / D18 / T18)</option>
+                <option value="BULL">Nur Bull (25 / 50)</option>
               </select>
             </div>
           </div>
@@ -351,7 +563,7 @@
                   <option value="95">PDC Pro (Avg 95)</option>
                 </select>
                 <input type="color" class="player-color-input" value="#00e5ff" />
-                <button type="button" class="btn-remove-player btn-danger">✕</button>
+                <button type="button" class="btn-remove-player btn-danger" aria-label="Spieler entfernen">✕</button>
               </div>
 
               <div class="setup-player-row">
@@ -368,7 +580,7 @@
                   <option value="95">PDC Pro (Avg 95)</option>
                 </select>
                 <input type="color" class="player-color-input" value="#ff2a70" />
-                <button type="button" class="btn-remove-player btn-danger">✕</button>
+                <button type="button" class="btn-remove-player btn-danger" aria-label="Spieler entfernen">✕</button>
               </div>
             </div>
             <button type="button" class="btn" id="btn-add-setup-player">+ Weiteren Spieler hinzufügen</button>
@@ -387,7 +599,7 @@
     <div class="modal-content" style="max-width: 960px; max-height: 92vh; overflow-y: auto;">
       <div class="modal-header">
         <h2 class="modal-title">📊 Match-Statistiken</h2>
-        <button class="modal-close-btn">&times;</button>
+        <button class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
       </div>
       <div class="modal-body" id="stats-modal-body">
         <!-- Dynamische Tabelle via ScoliaDashboard -->
@@ -532,8 +744,14 @@
                 <option value="all" selected>Alle Modi</option>
                 <option value="x01">X01 (501 / 301)</option>
                 <option value="cricket">Cricket</option>
-                <option value="attc">Around the Clock</option>
-                <option value="bobs27">Bob's 27</option>
+                <option value="checkout_121">121 Checkout-Ladder</option>
+                <option value="catch_40">Catch 40</option>
+                <option value="jdc_challenge">JDC Challenge</option>
+                <option value="halve_it">Halve-It / Split Score</option>
+                <option value="killer">Killer</option>
+                <option value="count_up">Count-Up / Highscore</option>
+                <option value="around_the_clock">Around the Clock</option>
+                <option value="bobs_27">Bob's 27</option>
                 <option value="shanghai">Shanghai</option>
               </select>
             </div>
@@ -606,7 +824,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title">⚙️ Einstellungen & Design</h2>
-        <button class="modal-close-btn">&times;</button>
+        <button class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -637,6 +855,14 @@
             </label>
           </div>
         </div>
+
+        <div class="form-group" id="pwa-install-group" style="margin-top: 20px;" hidden>
+          <label>Wand-Tablet &amp; App-Installation</label>
+          <button type="button" class="btn btn-primary" id="install-app" hidden>
+            📲 Darts Master als App installieren
+          </button>
+          <p id="install-status" role="status" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;"></p>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-primary modal-close-btn">Fertig</button>
@@ -657,19 +883,19 @@
 
         <div class="player-stats-mini" style="grid-template-columns: repeat(2, 1fr); gap: 10px;">
           <div class="mini-stat">
-            <span class="label">3-Dart Average</span>
+            <span class="label" id="winner-label-1">3-Dart Average</span>
             <span class="val" id="winner-avg">-</span>
           </div>
           <div class="mini-stat">
-            <span class="label">Bestes Leg</span>
+            <span class="label" id="winner-label-2">Bestes Leg</span>
             <span class="val" id="winner-best-leg">-</span>
           </div>
           <div class="mini-stat">
-            <span class="label">Höchstes Finish</span>
+            <span class="label" id="winner-label-3">Höchstes Finish</span>
             <span class="val" id="winner-high-finish">-</span>
           </div>
           <div class="mini-stat">
-            <span class="label">180er</span>
+            <span class="label" id="winner-label-4">180er</span>
             <span class="val" id="winner-180s">0</span>
           </div>
         </div>

@@ -201,8 +201,8 @@ export class DartsExporter {
         </div>
 
         <div class="print-winner-box">
-          <span class="label">SIEGER</span>
-          <span class="name">🏆 ${winner}</span>
+          <span class="label">SIEGER &amp; ERGEBNIS</span>
+          <span class="name">🏆 ${winner}${match.summaryStats?.finalScore ? ` — ${match.summaryStats.finalScore}` : ''}</span>
         </div>
 
         <div class="print-comparison-grid">

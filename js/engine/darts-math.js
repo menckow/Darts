@@ -377,9 +377,34 @@ export function decomposeSumToDarts(sumScore, dartsThrown = 3, isCheckout = fals
 }
 
 /**
+ * Findet den nächsten regulär checkbaren Wert (überspringt Bogey-Zahlen, max. 170).
+ */
+export function nextCheckableScore(score) {
+  let next = Math.min(170, Math.max(2, score));
+  while (next < 170 && BOGEY_NUMBERS.has(next)) {
+    next++;
+  }
+  if (BOGEY_NUMBERS.has(next)) {
+    return 170;
+  }
+  return next;
+}
+
+/**
+ * Findet den vorherigen regulär checkbaren Wert (überspringt Bogey-Zahlen, min. minFloor).
+ */
+export function prevCheckableScore(score, minFloor = 121) {
+  let prev = Math.max(minFloor, score);
+  while (prev > minFloor && BOGEY_NUMBERS.has(prev)) {
+    prev--;
+  }
+  return prev;
+}
+
+/**
  * Ermittelt den besten Checkout-Weg für die verbleibende Punktzahl und Darts.
  */
-export function getCheckoutRecommendation(remainingScore, dartsLeft = 3, outRule = 'DOUBLE') {
+export function getCheckoutRecommendation(remainingScore, dartsLeft = 3, outRule = 'DOUBLE', favDouble = null) {
   if (remainingScore <= 1) return null;
   if (outRule === 'STRAIGHT') {
     if (remainingScore <= 60 && remainingScore % 3 === 0 && remainingScore / 3 <= 20) {
@@ -389,6 +414,17 @@ export function getCheckoutRecommendation(remainingScore, dartsLeft = 3, outRule
       return [`D${remainingScore / 2}`];
     }
     if (remainingScore <= 20) return [`S${remainingScore}`];
+  }
+
+  // Optionales Spieler-Lieblingsdoppel berücksichtigen, wenn direkt stellbar in 2 Darts
+  if (favDouble && outRule === 'DOUBLE' && dartsLeft >= 2 && remainingScore > 40 && remainingScore <= 60 && remainingScore !== 50) {
+    const parsedFav = parseSegment(favDouble === 'Bull' ? 'BULL' : favDouble);
+    if (parsedFav && parsedFav.isDouble) {
+      const setupNeeded = remainingScore - parsedFav.score;
+      if (setupNeeded >= 1 && setupNeeded <= 20) {
+        return [`S${setupNeeded}`, parsedFav.label];
+      }
+    }
   }
 
   if (remainingScore > 170 || BOGEY_NUMBERS.has(remainingScore)) {
@@ -407,6 +443,53 @@ export function getCheckoutRecommendation(remainingScore, dartsLeft = 3, outRule
     return guide;
   }
   return null;
+}
+
+/**
+ * Liefert Checkout- oder Setup-Empfehlung für Trainingsmodi mit mehreren Aufnahmen (121, Catch 40).
+ */
+export function getTrainingCheckoutAdvice(remainingScore, totalDartsLeft, dartsLeftInTurn = 3, favDouble = null) {
+  if (remainingScore <= 1 || totalDartsLeft <= 0) return null;
+
+  const direct = getCheckoutRecommendation(remainingScore, Math.min(dartsLeftInTurn, totalDartsLeft), 'DOUBLE', favDouble);
+  if (direct) return direct;
+
+  // Wenn in dieser Aufnahme nicht direkt checkbar, aber noch weitere Darts im Versuch übrig sind:
+  if (totalDartsLeft >= 2 && remainingScore <= 170 && CHECKOUT_GUIDE[remainingScore]) {
+    return CHECKOUT_GUIDE[remainingScore].slice(0, Math.min(dartsLeftInTurn, totalDartsLeft));
+  }
+
+  // Setup auf Lieblingsdoppel (Standard D16 = 32 oder D20 = 40)
+  const targetLeave = 32;
+  const diff = remainingScore - targetLeave;
+  if (diff > 60) return ['T20'];
+  if (diff > 20 && diff <= 60 && diff % 3 === 0) return [`T${diff / 3}`];
+  if (diff >= 1 && diff <= 20) return [`S${diff}`];
+  return ['T20'];
+}
+
+/**
+ * Offizielle JDC Academy Shirt-Graduierung (0 bis 1200+ Punkte)
+ */
+export const JDC_SHIRT_LEVELS = [
+  { id: 'starter', name: 'Starter', badge: '🎯 Starter', color: '#8b9bb4', min: 0, nextMin: 250, nextName: 'White Shirt' },
+  { id: 'white', name: 'White Shirt', badge: '⚪ White Shirt', color: '#f8fafc', min: 250, nextMin: 400, nextName: 'Red Shirt' },
+  { id: 'red', name: 'Red Shirt', badge: '🔴 Red Shirt', color: '#ef4444', min: 400, nextMin: 550, nextName: 'Blue Shirt' },
+  { id: 'blue', name: 'Blue Shirt', badge: '🔵 Blue Shirt', color: '#3b82f6', min: 550, nextMin: 700, nextName: 'Yellow Shirt' },
+  { id: 'yellow', name: 'Yellow Shirt', badge: '🟡 Yellow Shirt', color: '#facc15', min: 700, nextMin: 850, nextName: 'Green Shirt' },
+  { id: 'green', name: 'Green Shirt', badge: '🟢 Green Shirt', color: '#22c55e', min: 850, nextMin: 1000, nextName: 'Purple Shirt' },
+  { id: 'purple', name: 'Purple Shirt', badge: '🟣 Purple Shirt', color: '#a855f7', min: 1000, nextMin: 1200, nextName: 'Black Shirt' },
+  { id: 'black', name: 'Black Shirt (Elite)', badge: '⚫ Black Shirt', color: '#ffd600', min: 1200, nextMin: null, nextName: null }
+];
+
+export function getJdcShirtRank(score) {
+  let rank = JDC_SHIRT_LEVELS[0];
+  for (const lvl of JDC_SHIRT_LEVELS) {
+    if (score >= lvl.min) {
+      rank = lvl;
+    }
+  }
+  return rank;
 }
 
 /**
@@ -634,4 +717,169 @@ export function getSegmentNeighbors(segmentNum) {
   const left = BOARD_SEGMENTS[(idx - 1 + BOARD_SEGMENTS.length) % BOARD_SEGMENTS.length];
   const right = BOARD_SEGMENTS[(idx + 1) % BOARD_SEGMENTS.length];
   return [left, right];
+}
+
+/**
+ * Simuliert einen Wurf für 121 Checkout-Ladder & Catch 40
+ */
+export function simulateCheckoutTrainingBotThrow(remainingScore, totalDartsLeft, dartsLeftInTurn = 3, botAverage = 60) {
+  const advice = getTrainingCheckoutAdvice(remainingScore, totalDartsLeft, dartsLeftInTurn);
+  if (advice && advice.length > 0 && advice[0] !== '...') {
+    return simulateGenericThrow(advice[0], botAverage);
+  }
+  return simulateBotThrow(remainingScore, Math.min(dartsLeftInTurn, totalDartsLeft), botAverage, 'DOUBLE');
+}
+
+/**
+ * Simuliert einen Wurf für Count-Up / Highscore
+ */
+export function simulateCountUpBotThrow(segmentFilter = 'ALL', botAverage = 60) {
+  if (segmentFilter === 'BULL') {
+    return simulateGenericThrow('BULL', botAverage);
+  }
+  if (segmentFilter === '20' || segmentFilter === '19' || segmentFilter === '18') {
+    return simulateGenericThrow(`T${segmentFilter}`, botAverage);
+  }
+  // Standard Scoring: T20 mit gelegentlichem Wechsel auf T19
+  const target = Math.random() < 0.85 ? 'T20' : 'T19';
+  return simulateGenericThrow(target, botAverage);
+}
+
+/**
+ * Simuliert einen taktischen Wurf für Killer
+ */
+export function simulateKillerBotThrow(botPlayer, allPlayers, config = {}, botAverage = 60) {
+  // Phase 0: Einwurf auf freie Zahl 1..20
+  if (config.phase === 'ASSIGN_NUMBERS') {
+    const taken = new Set(allPlayers.map(p => p.killerNumber).filter(Boolean));
+    const free = BOARD_SEGMENTS.filter(n => !taken.has(n));
+    const targetNum = free[Math.floor(Math.random() * free.length)] || 20;
+    const thrown = simulateGenericThrow(`S${targetNum}`, Math.max(botAverage, 75));
+    // Falls verfehlt oder besetzte Zahl getroffen, garantiere gültiges freies Segment für flüssiges Spiel
+    if (!thrown.value || thrown.value === 25 || taken.has(thrown.value)) {
+      return parseSegment(`S${targetNum}`);
+    }
+    return thrown;
+  }
+
+  // Phase 1: Noch kein Killer -> eigenes Doppel treffen!
+  if (!botPlayer.isKiller) {
+    return simulateGenericThrow(`D${botPlayer.killerNumber}`, botAverage);
+  }
+
+  // Phase 2: Bot ist Killer -> wähle bestes lebendes Gegnerziel
+  const opponents = allPlayers.filter(p => p.id !== botPlayer.id && !p.isEliminated && p.lives > 0 && p.killerNumber);
+  if (opponents.length === 0) {
+    return simulateGenericThrow('BULL', botAverage);
+  }
+
+  // Priorisiere andere aktive Killer, danach Gegner mit wenigsten Leben (Elimination sichern)
+  const neighborsOfSelf = getSegmentNeighbors(botPlayer.killerNumber);
+  opponents.sort((a, b) => {
+    if (a.isKiller !== b.isKiller) return a.isKiller ? -1 : 1;
+    if (config.selfSuicide) {
+      const aRisky = neighborsOfSelf.includes(a.killerNumber) ? 1 : 0;
+      const bRisky = neighborsOfSelf.includes(b.killerNumber) ? 1 : 0;
+      if (aRisky !== bRisky) return aRisky - bRisky;
+    }
+    return a.lives - b.lives;
+  });
+
+  const victim = opponents[0];
+  if (config.hitRule === 'ANY_RING') {
+    // Bei Single=1, Double=2, Triple=3 zielen stärkere Bots auf Triple, schwächere sicher aufs Single/Double
+    const prefix = botAverage >= 65 ? 'T' : 'S';
+    return simulateGenericThrow(`${prefix}${victim.killerNumber}`, botAverage);
+  }
+  return simulateGenericThrow(`D${victim.killerNumber}`, botAverage);
+}
+
+/**
+ * Simuliert einen Wurf für Halve-It / Split Score
+ */
+export function simulateHalveItBotThrow(roundDef, currentTurnDarts = [], botAverage = 60) {
+  const dartsThrown = currentTurnDarts.length;
+  const hasValidHitSoFar = currentTurnDarts.some(d => d.isHit);
+
+  if (roundDef.type === 'NUMBER') {
+    // Beim 3. Dart ohne bisherigen Treffer auf sicheres Single werfen, um Halbierung zu vermeiden!
+    const safeMode = (dartsThrown === 2 && !hasValidHitSoFar);
+    const prefix = (!safeMode && botAverage >= 60) ? 'T' : 'S';
+    return simulateGenericThrow(`${prefix}${roundDef.value}`, botAverage);
+  }
+
+  if (roundDef.type === 'ANY_DOUBLE') {
+    const fav = Math.random() < 0.6 ? 'D20' : 'D16';
+    return simulateGenericThrow(fav, botAverage);
+  }
+
+  if (roundDef.type === 'ANY_TRIPLE') {
+    const fav = Math.random() < 0.7 ? 'T20' : 'T19';
+    return simulateGenericThrow(fav, botAverage);
+  }
+
+  if (roundDef.type === 'BULL') {
+    const target = (dartsThrown === 2 && !hasValidHitSoFar) ? '25' : 'BULL';
+    return simulateGenericThrow(target, botAverage);
+  }
+
+  if (roundDef.type === 'EXACT_41') {
+    const sumSoFar = currentTurnDarts.reduce((acc, d) => acc + (d.score || 0), 0);
+    const needed = 41 - sumSoFar;
+    const dartsLeft = 3 - dartsThrown;
+
+    if (needed <= 0) {
+      return parseSegment('0'); // Absichtlich vorbeiwerfen, falls exakt 41 schon mit 2 Darts erreicht!
+    }
+    if (dartsLeft === 3) {
+      return simulateGenericThrow('S20', botAverage); // Klassischer Weg: 20 -> 20 -> 1
+    }
+    if (dartsLeft === 2) {
+      if (needed > 20 && needed <= 40) {
+        const firstSetup = Math.min(20, needed - 1);
+        return simulateGenericThrow(`S${firstSetup}`, botAverage);
+      }
+      if (needed <= 20) {
+        // Stell dir S1 für den letzten Dart oder wirf knapp drunter
+        return needed > 1 ? simulateGenericThrow(`S${needed - 1}`, botAverage) : parseSegment('0');
+      }
+      return simulateGenericThrow('T13', botAverage);
+    }
+    // Letzter Dart (dartsLeft === 1): Exakt benötigter Wert!
+    if (needed <= 20) return simulateGenericThrow(`S${needed}`, botAverage);
+    if (needed === 25) return simulateGenericThrow('25', botAverage);
+    if (needed === 50) return simulateGenericThrow('BULL', botAverage);
+    if (needed <= 40 && needed % 2 === 0) return simulateGenericThrow(`D${needed / 2}`, botAverage);
+    if (needed <= 60 && needed % 3 === 0) return simulateGenericThrow(`T${needed / 3}`, botAverage);
+    return simulateGenericThrow('S20', botAverage);
+  }
+
+  return simulateGenericThrow('T20', botAverage);
+}
+
+/**
+ * Simuliert einen Wurf für die offizielle JDC Challenge
+ */
+export function simulateJdcBotThrow(phase, targetInfo, currentTurnDarts = [], botAverage = 60) {
+  if (phase === 2) {
+    // Phase 2: 1 Dart pro Doppel (D1..D20, BULL)
+    return simulateGenericThrow(targetInfo.segmentCode, botAverage);
+  }
+
+  // Phase 1 & 3: Shanghai Runden (mit +100 Shanghai-Bonus!)
+  const num = targetInfo.number;
+  const hasSingle = currentTurnDarts.some(d => d.value === num && d.multiplier === 1);
+  const hasDouble = currentTurnDarts.some(d => d.value === num && d.multiplier === 2);
+  const hasTriple = currentTurnDarts.some(d => d.value === num && d.multiplier === 3);
+
+  // Wenn schon 2 verschiedene Ringe der Zahl sitzen, gezielt den 3. Ring für +100 Bonus angreifen!
+  if (currentTurnDarts.length === 2) {
+    if (hasTriple && hasSingle && !hasDouble) return simulateGenericThrow(`D${num}`, botAverage);
+    if (hasTriple && hasDouble && !hasSingle) return simulateGenericThrow(`S${num}`, botAverage);
+    if (hasDouble && hasSingle && !hasTriple) return simulateGenericThrow(`T${num}`, botAverage);
+  }
+
+  // Sonst maximales Scoring auf Triple (bzw. bei niedrigem Bot-Avg Mix aus Single/Triple)
+  const target = botAverage >= 50 ? `T${num}` : `S${num}`;
+  return simulateGenericThrow(target, botAverage);
 }

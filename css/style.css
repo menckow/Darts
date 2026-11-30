@@ -90,8 +90,32 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow-x: hidden;
+  overflow-wrap: break-word;
   user-select: none;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+:root {
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], label:has(input[type="checkbox"], input[type="radio"])) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+:where(label:has(input[type="checkbox"], input[type="radio"])) {
+  display: inline-flex;
+  align-items: center;
 }
 
 /* ==========================================================================
@@ -101,7 +125,10 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 24px;
+  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  padding-bottom: 12px;
+  padding-left: max(24px, env(safe-area-inset-left, 0px));
+  padding-right: max(24px, env(safe-area-inset-right, 0px));
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
   z-index: 100;
@@ -166,7 +193,8 @@ body {
   transform: scale(0.97);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
   opacity: 0.35;
   cursor: not-allowed;
 }
@@ -510,6 +538,11 @@ body {
 .mode-btn.active {
   background: var(--accent-cyan);
   color: #000;
+}
+
+.mode-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 /* ==========================================================================
@@ -938,15 +971,28 @@ body {
   box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
 }
 
-/* Stats Table */
+/* Stats Table (Responsive Sticky & Container-Query Adaptive) */
 .stats-table-wrapper {
-  overflow-x: auto;
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(520px, 75vh);
+  container-type: inline-size;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
 }
 
 .stats-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.9rem;
+}
+
+.stats-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--bg-secondary);
 }
 
 .stats-table th, .stats-table td {
@@ -955,10 +1001,74 @@ body {
   border-bottom: 1px solid var(--border-color);
 }
 
-.stats-table th {
+.stats-table thead th {
   color: var(--text-muted);
   font-size: 0.78rem;
   text-transform: uppercase;
+  background: var(--bg-secondary);
+}
+
+.stats-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 800;
+}
+
+@container (width < 560px) {
+  .stats-table.responsive-stacked,
+  .stats-table.responsive-stacked thead,
+  .stats-table.responsive-stacked tbody,
+  .stats-table.responsive-stacked tr,
+  .stats-table.responsive-stacked th,
+  .stats-table.responsive-stacked td {
+    display: block;
+  }
+
+  .stats-table.responsive-stacked thead {
+    display: none;
+  }
+
+  .stats-table.responsive-stacked tr {
+    margin-block-end: 0.85rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .stats-table.responsive-stacked tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--bg-card-active);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .stats-table.responsive-stacked td:nth-child(2)::before {
+    content: var(--label-2, "") ": ";
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .stats-table.responsive-stacked td:nth-child(3)::before {
+    content: var(--label-3, "") ": ";
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .stats-table.responsive-stacked td:nth-child(4)::before {
+    content: var(--label-4, "") ": ";
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+
+  .stats-table.responsive-stacked td:nth-child(5)::before {
+    content: var(--label-5, "") ": ";
+    color: var(--text-muted);
+    font-weight: 700;
+  }
 }
 
 /* 180 Celebration Fullscreen Overlay */
@@ -2258,4 +2368,172 @@ body {
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* ==========================================================================
+   SVG Target-Glow & Neue Spielmodi (121, Catch 40, JDC, Halve-It, Killer, Count-Up)
+   ========================================================================== */
+.board-segment.board-target-glow {
+  stroke: var(--accent-cyan) !important;
+  stroke-width: 2.4 !important;
+  filter: brightness(1.4) drop-shadow(0 0 6px var(--accent-cyan));
+  animation: target-pulse 1.25s ease-in-out infinite alternate;
+}
+
+.board-number.board-number-target {
+  fill: var(--accent-gold) !important;
+  font-size: 19px;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 0, 0.85));
+}
+
+@keyframes target-pulse {
+  from {
+    filter: brightness(1.18) drop-shadow(0 0 3px var(--accent-cyan));
+  }
+  to {
+    filter: brightness(1.55) drop-shadow(0 0 9px var(--accent-gold));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-segment.board-target-glow,
+  .checkout-banner {
+    animation: none;
+  }
+}
+
+.custom-mode-banner {
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.14), rgba(255, 204, 0, 0.14));
+  border: 1px solid var(--accent-cyan);
+}
+
+.custom-mode-banner.killer-theme {
+  background: linear-gradient(90deg, rgba(255, 34, 85, 0.18), rgba(255, 204, 0, 0.12));
+  border-color: var(--accent-danger);
+}
+
+.custom-mode-banner.jdc-theme {
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.18), rgba(0, 229, 255, 0.15));
+  border-color: var(--accent-gold);
+}
+
+/* Killer Oche Scoreboard Cards */
+.player-card.eliminated-card {
+  opacity: 0.45;
+  filter: grayscale(0.65);
+}
+
+.killer-card-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 12px;
+  flex-wrap: wrap;
+}
+
+.killer-number-shield {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 76px;
+  min-block-size: 76px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  border: 2px solid var(--player-accent, var(--accent-cyan));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.killer-number-shield .num-caption {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.killer-number-shield .num-val {
+  font-size: 2.3rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fff;
+  font-family: var(--font-mono);
+}
+
+.killer-lives-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.55rem;
+}
+
+.killer-crown-badge {
+  background: linear-gradient(90deg, #ff2255, #ff9900);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 12px rgba(255, 34, 85, 0.55);
+}
+
+/* JDC Shirt Pill & Phase Chips */
+.jdc-shirt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+}
+
+.halveit-track-chip {
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-radius: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.halveit-track-chip.done {
+  background: rgba(0, 230, 118, 0.18);
+  color: var(--accent-green);
+  border-color: var(--accent-green);
+}
+
+.halveit-track-chip.halved {
+  background: rgba(255, 34, 85, 0.2);
+  color: var(--accent-danger);
+  border-color: var(--accent-danger);
+}
+
+.halveit-track-chip.current {
+  background: var(--accent-gold);
+  color: #000;
+  border-color: #fff;
+  font-weight: 900;
+  transform: scale(1.1);
+}
+
+.dart-budget-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 204, 0, 0.16);
+  border: 1px solid rgba(255, 204, 0, 0.4);
+  color: var(--accent-gold);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
+
 

@@ -79,7 +79,7 @@ export class DartboardUI {
       const rad = (midAngle * Math.PI) / 180;
       const lx = center + labelRadius * Math.cos(rad);
       const ly = center + labelRadius * Math.sin(rad) + 5;
-      svg += `<text x="${lx}" y="${ly}" class="board-number" text-anchor="middle" font-size="16">${number}</text>`;
+      svg += `<text x="${lx}" y="${ly}" class="board-number" data-board-num="${number}" text-anchor="middle" font-size="16">${number}</text>`;
     });
 
     // Outer Bull (25 - Grün)
@@ -146,6 +146,49 @@ export class DartboardUI {
   clearMarkers() {
     const layer = this.container.querySelector('#dart-markers-layer');
     if (layer) layer.innerHTML = '';
+  }
+
+  clearTargetHighlights() {
+    if (!this.container) return;
+    this.container.querySelectorAll('.board-target-glow').forEach(el => {
+      el.classList.remove('board-target-glow');
+    });
+    this.container.querySelectorAll('.board-number-target').forEach(el => {
+      el.classList.remove('board-number-target');
+    });
+  }
+
+  /**
+   * Hebt aktive Zielfelder / empfohlene Checkout-Segmente optisch auf dem SVG-Board hervor
+   * @param {string[]} segmentCodes - z. B. ['T20'] oder ['D16'] oder ['T20', 'D20', 'S20']
+   */
+  highlightTargets(segmentCodes = []) {
+    if (!this.container) return;
+    this.clearTargetHighlights();
+    if (!Array.isArray(segmentCodes) || segmentCodes.length === 0) return;
+
+    const highlightedNumbers = new Set();
+
+    segmentCodes.forEach(rawCode => {
+      if (!rawCode) return;
+      const code = String(rawCode).trim().toUpperCase();
+      this.container.querySelectorAll(`[data-segment="${code}"]`).forEach(el => {
+        el.classList.add('board-target-glow');
+      });
+
+      const match = code.match(/^[SDT](\d+)$/);
+      if (match) {
+        highlightedNumbers.add(match[1]);
+      }
+    });
+
+    // Drahtzahlen nur hervorheben, wenn weniger als 10 Zahlen markiert sind (verhindert Überladung bei Any-Double/Triple)
+    if (highlightedNumbers.size > 0 && highlightedNumbers.size <= 8) {
+      highlightedNumbers.forEach(numStr => {
+        const numEl = this.container.querySelector(`[data-board-num="${numStr}"]`);
+        if (numEl) numEl.classList.add('board-number-target');
+      });
+    }
   }
 
   addDartMarker(segmentCode, dartIndex) {
