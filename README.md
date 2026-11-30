@@ -1,8 +1,10 @@
 # 🎯 Darts Master Scoreboard & Analytics App
 
-Eine professionelle, wettkampftaugliche Darts-Scoreboard- und Analyse-Webanwendung im Stile moderner Scolia- und PDC-Systeme. Entwickelt für das heimische Dartboard – optimiert für Wand-Tablets (iPad / Android), Smart-TVs, Laptops und Smartphones.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fmenckow%2FDarts&project-name=darts-master)
 
-Die Anwendung läuft **100% clientseitig im Webbrowser**: Es werden weder externe Datenbanken, noch Build-Tools (wie npm, webpack) oder Internetverbindungen benötigt. Alle Spieldaten und Statistiken werden lokal und dauerhaft in der Browser-Datenbank (**IndexedDB**) gespeichert.
+Eine professionelle, wettkampftaugliche Darts-Scoreboard- und Analyse-Webanwendung im Stile moderner Scolia- und PDC-Systeme. Entwickelt für das heimische Dartboard – optimiert als installierbare **Offline-PWA** für Wand-Tablets (iPad / Android), Smart-TVs, Laptops und Smartphones.
+
+Die Anwendung läuft **100% clientseitig im Webbrowser**: Es werden weder externe Datenbanken, noch Build-Tools (wie npm, webpack) oder Internetverbindungen im Spielbetrieb benötigt. Alle Spieldaten und Statistiken werden lokal und dauerhaft in der Browser-Datenbank (**IndexedDB**) gespeichert.
 
 ---
 
@@ -34,10 +36,10 @@ Die Anwendung läuft **100% clientseitig im Webbrowser**: Es werden weder extern
 
 ## ✨ Funktionsübersicht
 
-- **Vollständige Spielmodi:** X01 (301–901 mit In/Out-Regeln), Cricket, Cut-Throat, Around the Clock, Bob's 27 und Shanghai.
-- **Duale Eingabemodi:** 
-  - *Dart-für-Dart:* Interaktives, klickbares SVG-Dartboard mit automatischer Erfassung der exakten Wurfkoordinaten.
-  - *Summen-Eingabe:* Schnelleingabe der 3-Dart-Aufnahme über Numpad, On-Screen-Tastatur oder Tastatur inklusive Sofort-Bestätigung mit `Enter`.
+- **11 Vollständige Spiel- & Trainingsmodi:** X01 (301–901 mit In/Out-Regeln), Cricket & Cut-Throat, JDC Challenge (offizieller 3-Phasen-Benchmark inkl. Shirt-Rängen), 121 Checkout-Ladder, Catch 40 (61–100), Killer, Halve-It / Split Score, Count-Up / Highscore, Around the Clock, Bob's 27 und Shanghai.
+- **Duale Eingabemodi & SVG Target-Glow:** 
+  - *Dart-für-Dart:* Interaktives, klickbares SVG-Dartboard mit automatischer Erfassung der exakten Wurfkoordinaten und optischer Hervorhebung aktiver Zielfelder (*Target-Glow*).
+  - *Summen-Eingabe:* Schnelleingabe der 3-Dart-Aufnahme über Numpad, On-Screen-Tastatur oder Tastatur inklusive Sofort-Bestätigung mit `Enter` (verfügbar in X01, 121, Catch 40 & Standard Count-Up; in reinen Segment-Modi automatisch gesperrt).
 - **Scolia-Style Statistiken:**
   - Gaußsche Wurf-Streuungswolke (Density Cloud) basierend auf echten Trefferkoordinaten.
   - Segment-Choroplethen-Heatmap (Trefferhäufigkeit auf Segmente, Doubles, Triples & Bull).
@@ -62,7 +64,25 @@ Die Anwendung läuft **100% clientseitig im Webbrowser**: Es werden weder extern
 
 ---
 
-## 🚀 Installationsanleitung
+## ☁️ Live-Deployment auf Vercel (Empfohlen für Wand-Tablets)
+
+Das Projekt ist über `vercel.json`, `manifest.webmanifest` und `sw.js` ab Werk für ein kostenloses **Vercel Edge-Deployment** inklusive HTTPS und Offline-PWA-Modus vorbereitet:
+
+1. **Über das Vercel-Dashboard (Automatisch bei jedem Git-Push):**
+   - Öffne **[vercel.com/new](https://vercel.com/new)** und melde dich mit deinem GitHub-Konto an.
+   - Wähle das Repository **`menckow/Darts`** aus und klicke direkt auf **Deploy** *(kein Build-Befehl, keine Umgebungsvariablen erforderlich)*.
+   - Jeder künftige `git push` auf `main` aktualisiert die Live-App automatisch in wenigen Sekunden.
+2. **Alternativ über die Vercel CLI:**
+   ```bash
+   npx vercel --prod
+   ```
+3. **Als Offline-PWA installieren:**
+   - Öffne deine `https://...vercel.app`-URL auf dem Wand-Tablet oder Smartphone.
+   - Nutze im Menü **⚙️ Einstellungen & Design** den Button **📲 Darts Master als App installieren** (Chrome/Edge/Android) bzw. auf dem iPad/iPhone *Teilen* $\rightarrow$ **Zum Home-Bildschirm**. Danach funktioniert die App im Dartkeller selbst ohne WLAN im Vollbildmodus!
+
+---
+
+## 🚀 Lokale Installationsanleitung
 
 Klone zunächst das Repository oder lade den Quellcode herunter:
 
@@ -168,23 +188,26 @@ Die Oberfläche ist responsiv gestaltet und skaliert automatisch für Wandhalter
 
 ## 🔍 Detaillierte Features
 
-### 1. Umfassende Spielmodi
+### 1. Umfassende Spiel- & Trainingsmodi
 - **X01 (301, 501, 701, 901):**
   - Flexible Spielregeln: Straight In, Double In, Master In / Straight Out, Double Out, Master Out.
-  - Legs & Sets Matchformat.
-  - Dynamischer Checkout-Ratgeber für alle Restwerte bis 170.
+  - Legs & Sets Matchformat sowie dynamischer Checkout-Ratgeber für alle Restwerte bis 170 (inkl. Spieler-Lieblingsdoppel).
 - **Cricket & Cut-Throat:**
-  - Segmente 15–20 und Bull mit interaktiver Treffermatrix (`/`, `X`, `⦻`).
-  - Cut-Throat-Modus für 3+ Spieler (Strafpunkte gehen an Mitspieler).
-  - Berechnung der Marks per Round (MPR).
-- **Around the Clock (ATTC):**
-  - Zielreihenfolge 1 bis 20 und Bull.
-  - Spielbar als ANY, Double-Only oder Triple-Only mit Überspring-Bonus bei Mehrfachtreffern.
-- **Bob’s 27:**
-  - Offizielles Doppel-Training von D1 bis D20 + Bullseye.
-  - Standardmodus (Ausscheiden bei < 0 Punkten) oder Trainingsmodus.
-- **Shanghai:**
-  - Zielsegmente 1–7, 10–15, 15–20 oder 1–20 mit sofortigem Shanghai-Sieg bei Treffer von Single, Double und Triple in einer Runde.
+  - Segmente 15–20 und Bull mit interaktiver Treffermatrix (`/`, `X`, `⦻`), Cut-Throat-Strafpunkten und Marks per Round (MPR).
+- **JDC Challenge (Offizielles Academy-Regelwerk):**
+  - 3-Phasen-Benchmark über 19 Aufnahmen (57 Darts): Shanghai 10–15 (+100 Shanghai-Bonus), Doubles Around the World D1–D20 + Bull (exakt **1 Dart pro Doppel**: 50 Pkt, Bullseye: 100 Pkt) und Shanghai 15–20 (+100 Bonus) – inklusive Live-Tracker und Auswertung der offiziellen JDC-Trikotfarben (*White* bis *Black Shirt*).
+- **121 Checkout-Ladder:**
+  - Finish-Training ab 121 mit wählbarem Dart-Budget (6 / 9 / 12 Darts), Abstiegsregel (*-1 bis Min. 121*, *Safe-Haven* oder *Hardcore-Reset*), automatischem Bogey-Skip und Spielende nach Stufenversuchen oder Zielwert.
+- **Catch 40:**
+  - Klassischer John-Part-Checkout-Drill für die Restwerte von 61 bis 100 in max. 6 Darts (2 Darts = 3 Pkt, 3 Darts = 2 Pkt [Sonderregel 99: 3 Pkt], 4–6 Darts = 1 Pkt) – wählbar als volle 40er-Distanz oder Kurz-Session (10 / 20 Ziele, aufsteigend oder zufällig).
+- **Killer:**
+  - Pub-Klassiker für 2–8 Spieler (oder gegen taktische KI-Bots): Zahlenvergabe per Zufall oder Einwurf-Phase, 3 oder 5 Leben, Aktivierung zum *Killer* auf dem eigenen Doppel, Trefferwertung *Double Only* oder *Single/Double/Triple* sowie optionaler Selbstschaden.
+- **Halve-It / Split Score:**
+  - Wählbare Runden-Sequenzen (*Split-Score Klassik* ab 40 Pkt oder *Pub Halve-It* inkl. Exakt-41-Summenrunde). Nullrunden halbieren den Punktestand (ungerade Werte werden aufgerundet).
+- **Count-Up / Highscore:**
+  - Power-Scoring über feste Rundenzahl (8–20 Aufnahmen) oder als Zielpunktzahl-Rennen (300–1000 Pkt mit fairem Nachwurf) sowie optionalem Segment-Filter (*Nur 20er / 19er / 18er / Bull*).
+- **Around the Clock, Bob’s 27 & Shanghai:**
+  - Zieltraining von 1–20 + Bull (ANY, Double-Only, Triple-Only mit Skip-Bonus), offizielles Bob's-27-Doppeltraining und Party-Shanghai mit Instant-Win.
 
 ### 2. Scolia-Style Statistiken & Heatmaps
 - **Density Cloud (Streuungswolke):** Gaußsche Dichte-Heatmap über das gesamte Board basierend auf Wurfkoordinaten.
@@ -218,10 +241,12 @@ Darts/
 │   └── style.css           # Styling, Themes, Responsivität & Print-CSS
 ├── js/
 │   ├── engine/
-│   │   ├── darts-math.js   # Checkout-Tabellen, Segment-Geometrie & Bot-Logik
+│   │   ├── darts-math.js   # Checkout-Tabellen, JDC-Ränge, Geometrie & taktische KI-Bots
 │   │   ├── game-state.js   # X01 Game-Engine, Undo/Redo & State-Management
 │   │   ├── cricket-engine.js # Cricket & Cut-Throat Engine
-│   │   └── training-engines.js # Around the Clock, Bob's 27 & Shanghai
+│   │   ├── training-engines.js # Around the Clock, Bob's 27 & Shanghai
+│   │   ├── checkout-scoring-engines.js # 121 Checkout-Ladder, Catch 40 & Count-Up
+│   │   └── party-benchmark-engines.js  # Killer, Halve-It / Split Score & JDC Challenge
 │   ├── storage/
 │   │   ├── db.js           # Lokale IndexedDB-Persistenz & Fallback
 │   │   └── exporter.js     # CSV-Export, JSON-Backup & PDF-Drucker

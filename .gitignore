@@ -1,2 +1,5 @@
 .DS_Store
 *.log
+.vercel
+.vercel/
+node_modules/
