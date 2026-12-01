@@ -63,12 +63,12 @@ export class ScoliaDashboard {
         <!-- Scolia Header & Leg Tabs -->
         <div class="scolia-header-row">
           <div class="scolia-title-wrap">
-            <h3 class="scolia-main-title">🎯 Scolia Match & Leg Analyse</h3>
+            <h3 class="scolia-main-title">Match- & Leg-Analyse</h3>
             <span class="scolia-subtitle">${matchData.title}</span>
           </div>
           <div class="scolia-tabs-nav" role="tablist">
             <button class="scolia-tab-btn ${this.selectedTab === 'overall' ? 'active' : ''}" data-tab="overall">
-              🏆 Gesamt-Match
+              Gesamt-Match
             </button>
             ${legs.map((leg, i) => `
               <button class="scolia-tab-btn ${this.selectedTab === i.toString() ? 'active' : ''}" data-tab="${i}">
@@ -77,7 +77,7 @@ export class ScoliaDashboard {
             `).join('')}
             ${hasLiveLeg ? `
               <button class="scolia-tab-btn scolia-tab-live ${this.selectedTab === 'live' ? 'active' : ''}" data-tab="live">
-                🎯 Aktuelles Leg (Live)
+                Aktuelles Leg (live)
               </button>
             ` : ''}
           </div>
@@ -207,7 +207,7 @@ export class ScoliaDashboard {
 
       <!-- 2. Scolia Core Metrics Grid -->
       <div class="scolia-metrics-card">
-        <h4 class="scolia-card-heading">📊 Spiel-Leistungsmetriken</h4>
+        <h4 class="scolia-card-heading">Spiel-Leistungsmetriken</h4>
         <div class="scolia-metrics-table">
           ${this.renderMetricRow('3-Dart Average', p1Avg, p2Avg, parseFloat(p1Avg) >= parseFloat(p2Avg), parseFloat(p2Avg) >= parseFloat(p1Avg))}
           ${this.renderMetricRow('First 9 Average', p1F9, p2F9, parseFloat(p1F9) >= parseFloat(p2F9), parseFloat(p2F9) >= parseFloat(p1F9))}
@@ -221,7 +221,7 @@ export class ScoliaDashboard {
 
       <!-- 3. Scolia Relative Head-to-Head Scoring-Balken -->
       <div class="scolia-metrics-card">
-        <h4 class="scolia-card-heading">🎯 Scolia Aufnahme-Verteilung (Scoring Buckets)</h4>
+        <h4 class="scolia-card-heading">Aufnahme-Verteilung</h4>
         <div class="scolia-scoring-bars-wrapper">
           ${this.renderScoringComparisonBar('180s (Maximum)', p1.scoringBuckets?.c180 || 0, p2.scoringBuckets?.c180 || 0, p1.color, p2.color)}
           ${this.renderScoringComparisonBar('140 - 177', p1.scoringBuckets?.c140 || 0, p2.scoringBuckets?.c140 || 0, p1.color, p2.color)}
@@ -309,7 +309,7 @@ export class ScoliaDashboard {
     return `
       <div class="scolia-metrics-card">
         <div class="scolia-card-header-flex">
-          <h4 class="scolia-card-heading">📈 Average-Verlauf über alle Legs</h4>
+          <h4 class="scolia-card-heading">Average-Verlauf über alle Legs</h4>
           <div class="scolia-trend-legend">
             <span class="legend-pill" style="border-color: ${p1.color}; color: ${p1.color}">● ${p1.name}</span>
             <span class="legend-pill" style="border-color: ${p2.color}; color: ${p2.color}">● ${p2.name}</span>
@@ -418,11 +418,11 @@ export class ScoliaDashboard {
       <div class="scolia-leg-banner ${isLive ? 'is-live' : ''}">
         <div class="scolia-leg-info">
           <span class="badge ${isLive ? 'badge-live' : 'badge-leg'}">
-            ${isLive ? '🎯 LIVE IM SPIEL' : `Leg ${legData.legNumber || (parseInt(tabKey, 10) + 1)}`}
+            ${isLive ? 'Live im Spiel' : `Leg ${legData.legNumber || (parseInt(tabKey, 10) + 1)}`}
           </span>
           ${winnerName ? `
             <span class="scolia-leg-winner-tag">
-              🏆 Gewinner: <strong>${winnerName}</strong> in <strong>${winningDarts}</strong> Darts
+              Gewinner: <strong>${winnerName}</strong> in <strong>${winningDarts}</strong> Darts
               ${legData.winningDart ? `(Doppel: ${legData.winningDart})` : ''}
               ${legData.highFinish ? `• Finish: ${legData.highFinish}` : ''}
             </span>
@@ -459,7 +459,7 @@ export class ScoliaDashboard {
 
       <!-- Scolia Leg Metrik-Grid -->
       <div class="scolia-metrics-card">
-        <h4 class="scolia-card-heading">📊 Leg-Statistiken</h4>
+        <h4 class="scolia-card-heading">Leg-Statistiken</h4>
         <div class="scolia-metrics-table">
           ${this.renderMetricRow('3-Dart Average', p1Avg, p2Avg, parseFloat(p1Avg) >= parseFloat(p2Avg), parseFloat(p2Avg) >= parseFloat(p1Avg))}
           ${this.renderMetricRow('First 9 Average', p1F9, p2F9, parseFloat(p1F9) >= parseFloat(p2F9), parseFloat(p2F9) >= parseFloat(p1F9))}
@@ -471,7 +471,7 @@ export class ScoliaDashboard {
 
       <!-- Scolia Scoring-Balken für dieses Leg -->
       <div class="scolia-metrics-card">
-        <h4 class="scolia-card-heading">🎯 Aufnahmen in diesem Leg</h4>
+        <h4 class="scolia-card-heading">Aufnahmen in diesem Leg</h4>
         <div class="scolia-scoring-bars-wrapper">
           ${this.renderScoringComparisonBar('180s', p1.scoringBuckets?.c180 || 0, p2.scoringBuckets?.c180 || 0, p1.color, p2.color)}
           ${this.renderScoringComparisonBar('140 - 177', p1.scoringBuckets?.c140 || 0, p2.scoringBuckets?.c140 || 0, p1.color, p2.color)}
@@ -494,7 +494,7 @@ export class ScoliaDashboard {
     if (turns.length === 0) {
       return `
         <div class="scolia-metrics-card">
-          <h4 class="scolia-card-heading">📋 Turn-by-Turn Leg Scorecard</h4>
+          <h4 class="scolia-card-heading">Turn-by-Turn Leg Scorecard</h4>
           <div class="scolia-empty-box">Noch keine Aufnahmen in diesem Leg protokolliert.</div>
         </div>
       `;
@@ -502,7 +502,7 @@ export class ScoliaDashboard {
 
     return `
       <div class="scolia-metrics-card">
-        <h4 class="scolia-card-heading">📋 Turn-by-Turn Leg Scorecard</h4>
+        <h4 class="scolia-card-heading">Turn-by-Turn Leg Scorecard</h4>
         <div class="scolia-scorecard-table-wrapper">
           <table class="scolia-scorecard-table">
             <thead>
@@ -534,7 +534,7 @@ export class ScoliaDashboard {
                 } else if (turn.bust) {
                   tagHtml = `<span class="scorecard-badge badge-bust">BUST</span>`;
                 } else if (turn.sum === 180) {
-                  tagHtml = `<span class="scorecard-badge badge-180">180! 🔥</span>`;
+                  tagHtml = `<span class="scorecard-badge badge-180">180</span>`;
                 } else if (turn.sum >= 140) {
                   tagHtml = `<span class="scorecard-badge badge-140">TON-40+</span>`;
                 } else if (turn.sum >= 100) {
@@ -583,7 +583,7 @@ export class ScoliaDashboard {
       <div class="scolia-dashboard-wrapper">
         <div class="scolia-header-row">
           <div class="scolia-title-wrap">
-            <h3 class="scolia-main-title">🏏 Cricket Scolia-Analyse</h3>
+            <h3 class="scolia-main-title">Cricket-Analyse</h3>
             <span class="scolia-subtitle">Marks Per Round & Trefferübersicht</span>
           </div>
         </div>
@@ -607,7 +607,7 @@ export class ScoliaDashboard {
         </div>
 
         <div class="scolia-metrics-card">
-          <h4 class="scolia-card-heading">📊 Cricket Leistungsdaten</h4>
+          <h4 class="scolia-card-heading">Cricket Leistungsdaten</h4>
           <div class="scolia-metrics-table">
             ${this.renderMetricRow('Marks Per Round (MPR)', p1Mpr, p2Mpr, parseFloat(p1Mpr) >= parseFloat(p2Mpr), parseFloat(p2Mpr) >= parseFloat(p1Mpr))}
             ${this.renderMetricRow('Gesamte Marken (Marks)', p1.stats?.totalMarks || 0, p2.stats?.totalMarks || 0, (p1.stats?.totalMarks || 0) >= (p2.stats?.totalMarks || 0), (p2.stats?.totalMarks || 0) >= (p1.stats?.totalMarks || 0))}

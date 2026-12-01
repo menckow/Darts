@@ -81,7 +81,7 @@ Das Projekt ist über `vercel.json`, `manifest.webmanifest` und `sw.js` ab Werk 
    ```
 3. **Als Offline-PWA installieren:**
    - Öffne deine `https://...vercel.app`-URL auf dem Wand-Tablet oder Smartphone.
-   - Nutze im Menü **⚙️ Einstellungen & Design** den Button **📲 Darts Master als App installieren** (Chrome/Edge/Android) bzw. auf dem iPad/iPhone *Teilen* $\rightarrow$ **Zum Home-Bildschirm**. Danach funktioniert die App im Dartkeller selbst ohne WLAN im Vollbildmodus!
+   - Nutze im Menü **Einstellungen** den Button **Darts Master als App installieren** (Chrome/Edge/Android) bzw. auf dem iPad/iPhone *Teilen* $\rightarrow$ **Zum Home-Bildschirm**. Danach funktioniert die App im Dartkeller selbst ohne WLAN im Vollbildmodus!
 
 ---
 
@@ -181,6 +181,7 @@ Die Oberfläche ist responsiv gestaltet und skaliert automatisch für Wandhalter
 | `0` bis `9` / Numpad | Punkteeingabe (schaltet im X01 automatisch auf Summenmodus) |
 | `Enter` / `NumpadEnter` | Punktestand abschicken & Spielerwechsel |
 | `Leertaste` | Umschalten zwischen Dartboard-Klick und Summen-Eingabemodus |
+| `D` / `T` / `S` | Nächsten Dart als Double / Triple / Single werten |
 | `Backspace` | Letzte eingegebene Ziffer löschen |
 | `Strg + Z` / `Cmd + Z` | Letzten Wurf rückgängig machen (Undo) |
 | `Strg + Y` / `Cmd + Y` | Rückgängig gemachten Wurf wiederherstellen (Redo) |
@@ -240,8 +241,9 @@ Vier Schwierigkeitsstufen für das Einzeltraining:
 ```text
 Darts/
 ├── index.html              # Scoreboard, Oche-UI, Modals & Print-Report
+├── assets/fonts/           # Inter (OFL), lokal gebündelt für Offline-Betrieb
 ├── css/
-│   └── style.css           # Styling, Themes, Responsivität & Print-CSS
+│   └── style.css           # Styling (Hell/Dunkel), Responsivität & Print-CSS
 ├── js/
 │   ├── vendor/
 │   │   └── peerjs.min.js   # Lokales WebRTC Peer-to-Peer Bundle (Zero-CDN)
@@ -265,6 +267,7 @@ Darts/
 │       ├── heatmap.js      # Hybrid Canvas/SVG Treffer-Heatmap
 │       ├── profile-manager.js # Spielerprofile & Match-Konfiguration
 │       ├── stats-dashboard.js # Statistiken, Head-to-Head & Verlauf
+│       ├── setup-enhancer.js # Modus-Karten & Options-Chips im Match-Setup
 │       └── app.js          # Haupt-Controller & Tastatur-Event-Routing
 └── README.md               # Dokumentation & Installationsanleitung
 ```
