@@ -228,7 +228,7 @@ export class ProfileManager {
     const selectors = document.querySelectorAll('.setup-player-select');
     selectors.forEach((sel, idx) => {
       const currentVal = sel.value;
-      sel.innerHTML = `<option value="">-- Profil auswählen oder Gast --</option>`;
+      sel.innerHTML = `<option value="">Gast / Profil wählen</option>`;
 
       // Human players
       const humansGroup = document.createElement('optgroup');

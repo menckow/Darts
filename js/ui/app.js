@@ -26,6 +26,7 @@ import { StatsDashboard } from './stats-dashboard.js';
 import { scoliaDashboard } from './scolia-dashboard.js';
 import { RoomSyncManager } from '../net/room-sync.js';
 import { generateQrSvgString } from '../net/qr-svg.js';
+import { SetupEnhancer } from './setup-enhancer.js';
 
 class DartsApp {
   constructor() {
@@ -38,7 +39,7 @@ class DartsApp {
     this.currentMatchId = 'match_' + Date.now();
     this.currentMatchConfig = null;
 
-    this.currentTheme = localStorage.getItem('darts_theme') || 'theme-pdc';
+    this.currentTheme = DartsApp.resolveInitialTheme();
     this.sumInputBuffer = '';
     this.multiplierMode = 1; // 1 = Single, 2 = Double, 3 = Triple
 
@@ -159,18 +160,41 @@ class DartsApp {
     });
   }
 
+  /**
+   * Nur noch zwei Darstellungen: Dunkel & Hell.
+   * Alte Theme-Werte (PDC, Kreidetafel, OLED) werden auf Dunkel migriert;
+   * ohne gespeicherte Wahl folgt die App der System-Einstellung.
+   */
+  static resolveInitialTheme() {
+    let stored = null;
+    try { stored = localStorage.getItem('darts_theme'); } catch (e) { /* privater Modus */ }
+    if (stored === 'theme-dark' || stored === 'theme-light') return stored;
+    if (stored) return 'theme-dark';
+    const prefersLight = typeof window !== 'undefined' && window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: light)').matches;
+    return prefersLight ? 'theme-light' : 'theme-dark';
+  }
+
+  applyThemeChrome(themeName) {
+    document.documentElement.className = themeName;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', themeName === 'theme-light' ? '#f3f5f8' : '#0b0f16');
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      const isActive = btn.dataset.theme === themeName;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+    });
+  }
+
   initTheme() {
-    document.documentElement.className = this.currentTheme;
+    this.applyThemeChrome(this.currentTheme);
   }
 
   setTheme(themeName) {
+    if (themeName !== 'theme-dark' && themeName !== 'theme-light') themeName = 'theme-dark';
     this.currentTheme = themeName;
-    document.documentElement.className = themeName;
-    localStorage.setItem('darts_theme', themeName);
-
-    document.querySelectorAll('.theme-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.theme === themeName);
-    });
+    try { localStorage.setItem('darts_theme', themeName); } catch (e) { /* ignorieren */ }
+    this.applyThemeChrome(themeName);
   }
 
   /**
@@ -274,8 +298,8 @@ class DartsApp {
       legsPerSet: 3,
       inputMode: 'DARTS',
       players: [
-        { id: 'p1', name: 'Spieler 1', isBot: false, color: '#00e5ff' },
-        { id: 'p2', name: 'DartBot (Avg 65)', isBot: true, botAverage: 65, color: '#ff2a70' }
+        { id: 'p1', name: 'Spieler 1', isBot: false, color: '#c8f560' },
+        { id: 'p2', name: 'DartBot (Avg 65)', isBot: true, botAverage: 65, color: '#5cc8ff' }
       ]
     }, savedConfig, config);
 
@@ -708,6 +732,10 @@ class DartsApp {
       });
     }
 
+    // Setup-Dialog: Modus-Karten & Options-Chips (synchron zu den nativen <select>-Feldern)
+    this.setupEnhancer = new SetupEnhancer(document.getElementById('setup-match-form'));
+    this.setupEnhancer.init();
+
     // Bestehende Setup-Zeilen verknüpfen
     document.querySelectorAll('.setup-player-row').forEach(row => {
       this.bindSetupRowSelect(row);
@@ -771,6 +799,7 @@ class DartsApp {
 
   setMultiplierMode(mult) {
     this.multiplierMode = mult;
+    if (document.body) document.body.dataset.multiplier = String(mult);
     document.querySelectorAll('.multiplier-toggle-btn').forEach(b => {
       b.classList.toggle('active', parseInt(b.dataset.multiplier, 10) === mult);
     });
@@ -1798,44 +1827,44 @@ class DartsApp {
     let badge2 = '';
 
     if (mode === 'X01') {
-      badge1 = `${this.engine.startScore} ${this.engine.outRule} OUT`;
+      badge1 = `${this.engine.startScore} · ${({ DOUBLE: 'Double', STRAIGHT: 'Straight', MASTER: 'Master' })[this.engine.outRule] || this.engine.outRule} Out`;
       badge2 = this.engine.setsToWin > 1
         ? `Set ${this.engine.currentSet} / Leg ${this.engine.currentLeg}`
-        : `Leg ${this.engine.currentLeg} (First to ${this.engine.legsToWin})`;
+        : `Leg ${this.engine.currentLeg} · First to ${this.engine.legsToWin}`;
     } else if (mode === 'CRICKET') {
-      badge1 = `🏏 CRICKET (${this.engine.cricketType.replace('_', ' ')})`;
-      badge2 = `Leg ${this.engine.currentLeg} (First to ${this.engine.legsToWin})`;
+      badge1 = `Cricket · ${({ STANDARD: 'Standard', CUT_THROAT: 'Cut-Throat', NO_SCORE: 'No-Score' })[this.engine.cricketType] || this.engine.cricketType}`;
+      badge2 = `Leg ${this.engine.currentLeg} · First to ${this.engine.legsToWin}`;
     } else if (mode === 'AROUND_THE_CLOCK') {
-      badge1 = `⏰ AROUND THE CLOCK`;
+      badge1 = `Around the Clock`;
       badge2 = `Modus: ${this.engine.variant.replace('_', ' ')}`;
     } else if (mode === 'BOBS_27') {
-      badge1 = `🔥 BOB'S 27`;
+      badge1 = `Bob's 27`;
       badge2 = `Runde ${this.engine.currentRound} von 21 (${this.engine.getCurrentDoubleTarget()})`;
     } else if (mode === 'SHANGHAI') {
-      badge1 = `⚡ SHANGHAI`;
+      badge1 = `Shanghai`;
       badge2 = `Runde ${this.engine.roundIndex + 1}/${this.engine.roundsList.length} (Ziel: ${this.engine.getCurrentTargetNumber()})`;
     } else if (mode === 'CHECKOUT_121') {
-      badge1 = `🪜 121 LADDER (${this.engine.dartLimit} DARTS)`;
+      badge1 = `121 Ladder · ${this.engine.dartLimit} Darts`;
       badge2 = this.engine.endMode === 'TARGET'
         ? `Zielstufe: ${this.engine.targetGoal}`
         : `Versuch ${Math.min((activePlayer?.attemptsCompleted || 0) + 1, this.engine.maxAttempts)}/${this.engine.maxAttempts}`;
     } else if (mode === 'CATCH_40') {
-      badge1 = `🎯 CATCH 40`;
+      badge1 = `Catch 40`;
       badge2 = `Aufgabe ${Math.min((activePlayer?.targetIndex || 0) + 1, this.engine.targetsList.length)}/${this.engine.targetsList.length}`;
     } else if (mode === 'JDC_CHALLENGE') {
-      badge1 = `🏅 JDC CHALLENGE`;
+      badge1 = `JDC Challenge`;
       badge2 = `Aufnahme ${Math.min(this.engine.roundIndex + 1, 19)}/19 • Phase ${this.engine.getCurrentPhase()}`;
     } else if (mode === 'HALVE_IT') {
-      badge1 = `➗ HALVE-IT`;
+      badge1 = `Halve-It`;
       badge2 = `Runde ${Math.min(this.engine.roundIndex + 1, this.engine.roundsList.length)}/${this.engine.roundsList.length} (${this.engine.getCurrentRoundDef().shortLabel})`;
     } else if (mode === 'KILLER') {
-      badge1 = `🔪 KILLER`;
+      badge1 = `Killer`;
       const aliveCount = this.engine.players.filter(p => !p.isEliminated).length;
       badge2 = this.engine.phase === 'ASSIGN_NUMBERS'
         ? 'Einwurf-Phase (Zahlenfeld)'
         : `${aliveCount} Überlebende • ${this.engine.hitRule === 'ANY_RING' ? 'S/D/T' : 'Double Only'}`;
     } else if (mode === 'COUNT_UP') {
-      badge1 = `🚀 COUNT-UP${this.engine.segmentFilter !== 'ALL' ? ` (${this.engine.segmentFilter})` : ''}`;
+      badge1 = `Count-Up${this.engine.segmentFilter !== 'ALL' ? ` (${this.engine.segmentFilter})` : ''}`;
       badge2 = this.engine.goalMode === 'RACE_SCORE'
         ? `Ziel: ${this.engine.targetScoreGoal} Pkt (Runde ${this.engine.currentRound})`
         : `Runde ${Math.min(this.engine.currentRound, this.engine.maxRounds)}/${this.engine.maxRounds}`;
@@ -1870,8 +1899,8 @@ class DartsApp {
     const mode = this.engine.gameMode;
 
     if (mode === 'X01') {
-      const dartsLeft = 3 - this.engine.currentTurnDarts.length;
-      const rec = getCheckoutRecommendation(activePlayer.currentScore, dartsLeft, this.engine.outRule, activePlayer.favDouble);
+      // Der Checkout-Weg wird direkt in der Karte des aktiven Spielers angezeigt (siehe renderPlayerCheckout).
+      const rec = null;
       if (rec && rec.length > 0) {
         checkoutEl.innerHTML = `
           <div class="checkout-guide-content">
@@ -1897,7 +1926,7 @@ class DartsApp {
       }
 
       attcEl.innerHTML = `
-        <span class="mode-banner-badge">🎯 ZIEL FÜR ${activePlayer.name}:</span>
+        <span class="mode-banner-badge">ZIEL FÜR ${activePlayer.name}:</span>
         <span class="mode-banner-highlight">${targetLabel}</span>
         <div class="attc-track-container">${chipsHtml}</div>
       `;
@@ -1906,7 +1935,7 @@ class DartsApp {
       const dTarget = this.engine.getCurrentDoubleTarget();
       const doubleVal = (this.engine.currentRound === 21 ? 25 : this.engine.currentRound) * 2;
       bobsEl.innerHTML = `
-        <span class="mode-banner-badge">🔥 RUNDE ${this.engine.currentRound}/21:</span>
+        <span class="mode-banner-badge">RUNDE ${this.engine.currentRound}/21:</span>
         <span class="mode-banner-highlight">Doppel ${dTarget}</span>
         <span style="color: var(--text-main); font-size: 0.95rem;">Treffer: <strong>+${doubleVal} Pkt</strong> | Fehlwurf: <strong>-${doubleVal} Pkt</strong></span>
       `;
@@ -1918,7 +1947,7 @@ class DartsApp {
       const hasTriple = this.engine.currentTurnDarts.some(d => d.value === target && d.multiplier === 3);
 
       shanghaiEl.innerHTML = `
-        <span class="mode-banner-badge">⚡ RUNDE ZIEL:</span>
+        <span class="mode-banner-badge">RUNDE ZIEL:</span>
         <span class="mode-banner-highlight">${target}</span>
         <div class="shanghai-turn-chips">
           <span class="shanghai-chip ${hasSingle ? 'hit' : ''}">SINGLE</span>
@@ -1936,7 +1965,7 @@ class DartsApp {
         : '';
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">🪜 STUFE ${activePlayer.targetLevel}:</span>
+        <span class="mode-banner-badge">STUFE ${activePlayer.targetLevel}:</span>
         <span class="dart-budget-pill">🎯 Dart ${Math.min(activePlayer.attemptDartsUsed + 1, this.engine.dartLimit)} / ${this.engine.dartLimit} (${totalLeft} übrig)</span>
         ${this.engine.failRule === 'SAFE_HAVEN' ? `<span class="badge format-badge">🛡️ Safe-Haven: ${activePlayer.safeHavenLevel}</span>` : ''}
         ${chips}
@@ -1952,7 +1981,7 @@ class DartsApp {
         : '';
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">🎯 AUFGABE ${targetVal}${targetVal === 99 ? ' (3 Darts = 3 Pkt!)' : ''}:</span>
+        <span class="mode-banner-badge">AUFGABE ${targetVal}${targetVal === 99 ? ' (3 Darts = 3 Pkt!)' : ''}:</span>
         <span class="dart-budget-pill">Dart ${Math.min(activePlayer.attemptDartsUsed + 1, 6)} / 6</span>
         ${chips}
       `;
@@ -1991,7 +2020,7 @@ class DartsApp {
       }
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">🏅 ${info.phaseTitle.toUpperCase()}:</span>
+        <span class="mode-banner-badge">${info.phaseTitle.toUpperCase()}:</span>
         <span class="mode-banner-highlight">${info.label}</span>
         ${phaseSpecificHtml}
         <span class="jdc-shirt-pill" style="border-color: ${shirt.color}; color: ${shirt.color};">${shirt.badge}${nextHint}</span>
@@ -2014,7 +2043,7 @@ class DartsApp {
       }
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">➗ RUNDE ${this.engine.roundIndex + 1}/${this.engine.roundsList.length}:</span>
+        <span class="mode-banner-badge">RUNDE ${this.engine.roundIndex + 1}/${this.engine.roundsList.length}:</span>
         <span class="mode-banner-highlight">${roundDef.label}</span>
         ${extraHint}
         <div class="attc-track-container">${trackHtml}</div>
@@ -2025,13 +2054,13 @@ class DartsApp {
       if (this.engine.phase === 'ASSIGN_NUMBERS') {
         const taken = this.engine.players.map(p => p.killerNumber).filter(Boolean);
         customEl.innerHTML = `
-          <span class="mode-banner-badge">🎯 EINWURF-PHASE (${activePlayer.name}):</span>
+          <span class="mode-banner-badge">EINWURF-PHASE (${activePlayer.name}):</span>
           <span style="color: var(--text-main);">Wirf 1 Dart auf ein freies Zahlenfeld (1–20)!</span>
           ${taken.length > 0 ? `<span class="badge leg-badge">Vergeben: ${taken.join(', ')}</span>` : ''}
         `;
       } else if (!activePlayer.isKiller) {
         customEl.innerHTML = `
-          <span class="mode-banner-badge">🔪 WERDE ZUM KILLER:</span>
+          <span class="mode-banner-badge">WERDE ZUM KILLER:</span>
           <span class="mode-banner-highlight">Triff Doppel D${activePlayer.killerNumber}</span>
           <span style="color: var(--text-muted); font-size: 0.9rem;">Erst als Killer kannst du Gegnern Leben abziehen!</span>
         `;
@@ -2041,7 +2070,7 @@ class DartsApp {
           .map(p => `${p.name}: ${this.engine.hitRule === 'ANY_RING' ? p.killerNumber : 'D' + p.killerNumber}`)
           .join(' • ');
         customEl.innerHTML = `
-          <span class="mode-banner-badge">🔪 ${activePlayer.name.toUpperCase()} IST AUF JAGD:</span>
+          <span class="mode-banner-badge">${activePlayer.name.toUpperCase()} IST AUF JAGD:</span>
           <span class="mode-banner-highlight">${targets || 'Keine Ziele'}</span>
           ${this.engine.selfSuicide ? `<span class="badge" style="background: rgba(255,34,85,0.2); color: var(--accent-danger);">⚠️ Vorsicht vor eigener ${activePlayer.killerNumber}!</span>` : ''}
         `;
@@ -2056,12 +2085,54 @@ class DartsApp {
         : `Aufnahme ${Math.min(this.engine.currentRound, this.engine.maxRounds)} von ${this.engine.maxRounds}`;
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">🚀 HIGHSCORE SCORING:</span>
+        <span class="mode-banner-badge">HIGHSCORE SCORING:</span>
         <span class="mode-banner-highlight">${goalText}</span>
         <span class="dart-budget-pill">${filterText}</span>
       `;
       customEl.style.display = 'flex';
     }
+  }
+
+  /**
+   * Checkout-Weg für den aktiven X01-Spieler (nur im Finish-Bereich ≤ 170, ohne Bogey-Zahlen).
+   */
+  renderPlayerCheckout(player) {
+    if (!this.engine || this.engine.gameMode !== 'X01' || !player) return '';
+    const score = player.currentScore;
+    if (typeof score !== 'number' || score > 170 || score < 2) return '';
+    const dartsLeft = 3 - this.engine.currentTurnDarts.length;
+    if (dartsLeft <= 0) return '';
+    const rec = getCheckoutRecommendation(score, dartsLeft, this.engine.outRule, player.favDouble);
+    if (!rec || rec.length === 0 || rec.includes('...')) {
+      return BOGEY_NUMBERS.has(score)
+        ? `<div class="player-checkout is-bogey"><span class="checkout-label">Kein Finish</span><span class="checkout-note">Rest ${score} stellen</span></div>`
+        : '';
+    }
+    if (rec.length > dartsLeft) return '';
+    const chips = rec.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow" aria-hidden="true">›</span>');
+    return `
+      <div class="player-checkout" aria-label="Checkout-Weg: ${rec.join(', ')}">
+        <span class="checkout-label">Checkout</span>
+        <span class="checkout-chips">${chips}</span>
+        <span class="checkout-note">${rec.length} ${rec.length === 1 ? 'Dart' : 'Darts'}</span>
+      </div>`;
+  }
+
+  getPlayerInitials(name) {
+    const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  renderPlayerAvatar(player) {
+    if (player.isBot) return '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>';
+    if (player.avatar && player.avatar !== '🎯') return player.avatar;
+    return this.escapeHtmlText(this.getPlayerInitials(player.name));
+  }
+
+  escapeHtmlText(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
   renderPlayerCards() {
@@ -2207,7 +2278,7 @@ class DartsApp {
       card.innerHTML = `
         <div class="player-card-header">
           <div class="player-name-wrapper">
-            <span class="player-avatar" style="background:${player.color}">${player.isBot ? '🤖' : (player.avatar || '🎯')}</span>
+            <span class="player-avatar" style="background:${player.color}">${this.renderPlayerAvatar(player)}</span>
             <span class="player-name">${player.name}</span>
           </div>
           <div class="player-score-badges">
@@ -2219,6 +2290,7 @@ class DartsApp {
         </div>
 
         ${customCenterHtml || `<div class="player-big-score" style="${player.isEliminated ? 'color: var(--accent-danger);' : ''}">${scoreDisplay}</div>`}
+        ${isActive ? this.renderPlayerCheckout(player) : ''}
         <div class="player-stats-mini">${statsHtml}</div>
         <div class="player-last-turn">${this.renderLastTurn(player)}</div>
       `;
@@ -2604,6 +2676,7 @@ class DartsApp {
       if (this.profileManager) {
         this.profileManager.populateSetupSelectors();
       }
+      if (this.setupEnhancer) this.setupEnhancer.syncAll();
     }
   }
 
@@ -2662,7 +2735,7 @@ class DartsApp {
 
       const isBot = isBotCheckbox ? isBotCheckbox.checked : false;
       const botAverage = botAvgSelect ? parseInt(botAvgSelect.value, 10) : 60;
-      const color = colorInput ? colorInput.value : (idx === 0 ? '#00e5ff' : '#ff2a70');
+      const color = colorInput ? colorInput.value : (idx === 0 ? '#c8f560' : '#5cc8ff');
       const profileId = (selectProfile && selectProfile.value) ? selectProfile.value : ('p_' + idx);
       const handicap = parseInt(row.dataset.handicap || '0', 10) || 0;
       const favDouble = row.dataset.favDouble || null;
@@ -2749,7 +2822,7 @@ class DartsApp {
           row.dataset.handicap = profile.handicap || 0;
           row.dataset.favDouble = profile.favoriteDouble || profile.favDouble || '';
           if (nameInput) nameInput.value = profile.name;
-          if (colorInput) colorInput.value = profile.color || '#00e5ff';
+          if (colorInput) colorInput.value = profile.color || '#c8f560';
           if (isBotCheckbox) isBotCheckbox.checked = !!profile.isBot;
           if (botAvgSelect) {
             botAvgSelect.disabled = !profile.isBot;
@@ -2776,21 +2849,21 @@ class DartsApp {
     row.className = 'setup-player-row';
     row.innerHTML = `
       <select class="setup-player-select form-control">
-        <option value="">-- Profil auswählen --</option>
+        <option value="">Gast / Profil wählen</option>
       </select>
       <input type="text" class="player-name-input form-control" placeholder="Spieler ${rowIdx}" value="${name || `Spieler ${rowIdx}`}" required />
       <label class="bot-label">
-        <input type="checkbox" class="player-bot-toggle" ${isBot ? 'checked' : ''} /> Bot
+        <input type="checkbox" class="player-bot-toggle" ${isBot ? 'checked' : ''} /> <span>Bot</span>
       </label>
       <select class="player-bot-avg form-control" ${isBot ? '' : 'disabled'}>
-        <option value="35" ${avg === 35 ? 'selected' : ''}>Anfänger (Avg 35)</option>
-        <option value="50" ${avg === 50 ? 'selected' : ''}>Hobbyspieler (Avg 50)</option>
-        <option value="65" ${avg === 65 ? 'selected' : ''}>Vereinsspieler (Avg 65)</option>
-        <option value="80" ${avg === 80 ? 'selected' : ''}>Halbprofi (Avg 80)</option>
-        <option value="95" ${avg === 95 ? 'selected' : ''}>PDC Pro (Avg 95)</option>
+        <option value="35" ${avg === 35 ? 'selected' : ''}>Anfänger (Ø 35)</option>
+        <option value="50" ${avg === 50 ? 'selected' : ''}>Hobby (Ø 50)</option>
+        <option value="65" ${avg === 65 ? 'selected' : ''}>Verein (Ø 65)</option>
+        <option value="80" ${avg === 80 ? 'selected' : ''}>Halbprofi (Ø 80)</option>
+        <option value="95" ${avg === 95 ? 'selected' : ''}>Profi (Ø 95)</option>
       </select>
-      <input type="color" class="player-color-input" value="${rowIdx === 1 ? '#00e5ff' : (rowIdx === 2 ? '#ff2a70' : '#ffb300')}" />
-      <button type="button" class="btn-remove-player btn-danger" aria-label="Spieler entfernen">✕</button>
+      <input type="color" class="player-color-input" value="${['#c8f560', '#5cc8ff', '#ffb547', '#ff7a9a', '#a78bfa', '#2dd4bf', '#f472b6', '#facc15'][(rowIdx - 1) % 8]}" aria-label="Spielerfarbe" />
+      <button type="button" class="btn-remove-player" aria-label="Spieler entfernen"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
     `;
 
     this.bindSetupRowSelect(row);
@@ -2873,6 +2946,15 @@ class DartsApp {
         } else {
           this.triggerVoiceCapture();
         }
+        return;
+      }
+
+      // Multiplikator per Tastatur (D = Double, T = Triple, S = Single) im Dart-für-Dart-Modus
+      if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && this.engine.inputMode !== 'SUM' &&
+          (e.code === 'KeyD' || e.code === 'KeyT' || e.code === 'KeyS')) {
+        e.preventDefault();
+        const target = e.code === 'KeyD' ? 2 : (e.code === 'KeyT' ? 3 : 1);
+        this.setMultiplierMode(this.multiplierMode === target ? 1 : target);
         return;
       }
 
@@ -3136,14 +3218,12 @@ class DartsApp {
 
     if (headerBtn) {
       headerBtn.classList.toggle('is-connected', active);
-      const fullSpan = headerBtn.querySelector('.btn-label-full');
-      const compactSpan = headerBtn.querySelector('.btn-label-compact');
-      if (fullSpan && compactSpan) {
-        fullSpan.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡 Live / Online';
-        compactSpan.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡';
-      } else {
-        headerBtn.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡 Live / Online';
+      const codeSpan = headerBtn.querySelector('.live-code');
+      if (codeSpan) {
+        codeSpan.textContent = active ? this.roomSync.roomCode : '';
+        codeSpan.hidden = !active;
       }
+      headerBtn.setAttribute('aria-label', active ? `Live-Raum ${this.roomSync.roomCode} aktiv` : 'Live und Online');
     }
 
     if (liveBar) {

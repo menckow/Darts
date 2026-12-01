@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="de" class="theme-pdc">
+<html lang="de" class="theme-dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Darts Master – Scoreboard &amp; Analytics</title>
   <meta name="description" content="Professionelle Darts-Scoreboard- und Trainings-App mit 11 Spielmodi, Scolia-Style Heatmaps, KI-Bots und Audio-Caller. 100% offline-fähig.">
-  <meta name="theme-color" content="#080c14">
+  <meta name="theme-color" content="#0b0f16">
 
   <!-- iOS / iPadOS Standalone Kiosk Support -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,50 +25,92 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
 
+  <link rel="preload" href="/assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="/assets/fonts/inter-display-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* Theme vor dem ersten Rendern setzen (kein Aufblitzen) */
+    (function () {
+      try {
+        var t = localStorage.getItem('darts_theme');
+        if (t !== 'theme-dark' && t !== 'theme-light') {
+          t = (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches && !t) ? 'theme-light' : 'theme-dark';
+        }
+        document.documentElement.className = t;
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
+
+  <!-- Icon-Sprite (Linien-Icons, 24px Raster, currentColor) -->
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+      <symbol id="i-broadcast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/></symbol>
+      <symbol id="i-hash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></symbol>
+      <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17l9-10"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
+    </defs>
+  </svg>
 
   <!-- Top App Navigation & Header -->
   <header class="app-header">
     <div class="brand-wrapper">
-      <span class="brand-icon">🎯</span>
-      <h1 class="brand-title">DARTS MASTER</h1>
+      <span class="brand-icon"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></span>
+      <h1 class="brand-title">Darts Master</h1>
       <div class="match-meta" id="match-meta-info">
-        <span class="badge rule-badge">501 DOUBLE OUT</span>
-        <span class="badge format-badge">Leg 1 (First to 3)</span>
+        <span class="badge rule-badge">501 Double Out</span>
+        <span class="badge format-badge">Leg 1 · First to 3</span>
       </div>
     </div>
 
     <div class="header-actions">
-      <button class="btn desktop-only-btn" id="btn-undo" title="Letzten Wurf zurücknehmen (Ctrl+Z)" disabled>
-        ↩ Rückgängig
+      <button class="btn btn-icon desktop-only-btn" id="btn-undo" title="Letzten Wurf zurücknehmen (Strg+Z)" aria-label="Rückgängig" disabled>
+        <svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg>
       </button>
-      <button class="btn desktop-only-btn" id="btn-redo" title="Wurf wiederholen (Ctrl+Y)" disabled>
-        ↪ Wiederholen
+      <button class="btn btn-icon desktop-only-btn" id="btn-redo" title="Wurf wiederholen (Strg+Y)" aria-label="Wiederholen" disabled>
+        <svg class="ico" aria-hidden="true"><use href="#i-redo"/></svg>
       </button>
-      <button class="btn desktop-only-btn" id="btn-profiles" title="Spielerprofile verwalten">
-        👤 Profile
+      <span class="header-divider desktop-only-btn" aria-hidden="true"></span>
+      <button class="btn btn-icon desktop-only-btn" id="btn-stats" title="Laufende Match-Statistiken" aria-label="Match-Statistiken">
+        <svg class="ico" aria-hidden="true"><use href="#i-activity"/></svg>
       </button>
-      <button class="btn desktop-only-btn" id="btn-stats" title="Laufende Match-Statistiken anzeigen">
-        📈 Match-Stats
+      <button class="btn btn-icon desktop-only-btn" id="btn-stats-h2h" title="Statistiken, Head-to-Head &amp; Heatmap" aria-label="Statistiken und Head-to-Head">
+        <svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg>
       </button>
-      <button class="btn desktop-only-btn" id="btn-stats-h2h" title="Head-to-Head, Heatmap & Langzeit-Statistiken">
-        📊 Statistiken & H2H
+      <button class="btn btn-icon desktop-only-btn" id="btn-profiles" title="Spielerprofile verwalten" aria-label="Spielerprofile">
+        <svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>
       </button>
-      <button class="btn btn-live-room" id="btn-live-room" title="TV-Fernbedienung koppeln oder Online-Duell starten">
-        <span class="btn-label-full">📡 Live / Online</span>
-        <span class="btn-label-compact" aria-hidden="true">📡</span>
+      <button class="btn btn-icon btn-live-room" id="btn-live-room" title="TV-Fernbedienung koppeln oder Online-Duell starten" aria-label="Live und Online">
+        <svg class="ico" aria-hidden="true"><use href="#i-broadcast"/></svg>
+        <span class="live-code" hidden></span>
       </button>
-      <button class="btn btn-primary" id="btn-new-match" title="Neues Spiel konfigurieren">
-        <span class="btn-label-full">🎯 Neues Match</span>
-        <span class="btn-label-compact" aria-hidden="true">🎯 Neu</span>
+      <button class="btn btn-icon desktop-only-btn" id="btn-settings" title="Einstellungen &amp; Design" aria-label="Einstellungen und Design">
+        <svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg>
       </button>
-      <button class="btn desktop-only-btn" id="btn-settings" title="Einstellungen & Themes" aria-label="Einstellungen und Themes">
-        <span aria-hidden="true">⚙️</span>
+      <button class="btn btn-primary btn-new-match" id="btn-new-match" title="Neues Spiel konfigurieren">
+        <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>
+        <span class="btn-label-full">Neues Match</span>
+        <span class="btn-label-compact">Neu</span>
       </button>
-      <button type="button" class="btn mobile-menu-trigger" id="btn-mobile-menu" aria-label="Hauptmenü öffnen">
-        <span aria-hidden="true">☰</span>
+      <button type="button" class="btn btn-icon mobile-menu-trigger" id="btn-mobile-menu" aria-label="Hauptmenü öffnen">
+        <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
     </div>
   </header>
@@ -111,6 +153,7 @@
       </div>
     </div>
 
+    <div class="arena-side">
     <!-- Adaptiver Modus-Banner -->
     <!-- 1. X01 Checkout Guide Banner -->
     <div class="checkout-banner" id="checkout-guide-banner" style="display: none;">
@@ -147,18 +190,21 @@
       <!-- Wird dynamisch von app.js generiert -->
     </section>
 
+    </div>
+
+    <div class="arena-input">
     <!-- Aufnahme-Leiste (Aktuelle 3 Darts + Daumen-Undo + Modus-Umschalter) -->
     <section class="turn-control-bar">
       <div class="current-turn-indicator">
-        <span class="turn-slots-label">Aufnahme:</span>
+        <span class="turn-slots-label">Aufnahme</span>
         <div class="current-turn-slots" id="current-turn-slots">
           <div class="turn-dart-slot empty"><span class="dart-placeholder">Dart 1</span></div>
           <div class="turn-dart-slot empty"><span class="dart-placeholder">Dart 2</span></div>
           <div class="turn-dart-slot empty"><span class="dart-placeholder">Dart 3</span></div>
         </div>
         <div class="mobile-undo-group">
-          <button type="button" class="btn btn-sm mobile-undo-btn" id="btn-undo-mobile" aria-label="Letzten Wurf zurücknehmen" title="Rückgängig" disabled>↩</button>
-          <button type="button" class="btn btn-sm mobile-undo-btn" id="btn-redo-mobile" aria-label="Wurf wiederherstellen" title="Wiederholen" disabled>↪</button>
+          <button type="button" class="btn btn-sm mobile-undo-btn" id="btn-undo-mobile" aria-label="Letzten Wurf zurücknehmen" title="Rückgängig" disabled><svg class="ico" aria-hidden="true"><use href="#i-undo"/></svg></button>
+          <button type="button" class="btn btn-sm mobile-undo-btn" id="btn-redo-mobile" aria-label="Wurf wiederherstellen" title="Wiederholen" disabled><svg class="ico" aria-hidden="true"><use href="#i-redo"/></svg></button>
         </div>
       </div>
 
@@ -171,21 +217,23 @@
           aria-label="Aufnahme per Sprache ansagen"
           title="Antippen oder gedrückt halten zum Ansagen (Taste V)"
         >
-          <span aria-hidden="true">🎙️</span>
+          <svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg>
           <span class="voice-quick-transcript" id="voice-quick-pill" hidden></span>
         </button>
 
         <div class="mode-toggle-group" role="tablist" aria-label="Eingabemethode">
-          <button type="button" role="tab" aria-selected="true" class="mode-btn desktop-mode-btn active" id="btn-mode-darts">🎯 Dart-für-Dart</button>
-          <button type="button" role="tab" aria-selected="true" class="mode-btn mobile-mode-btn active" id="btn-mode-keypad">🎛️ Tasten</button>
-          <button type="button" role="tab" aria-selected="false" class="mode-btn mobile-mode-btn" id="btn-mode-board">🎯 Board</button>
+          <button type="button" role="tab" aria-selected="true" class="mode-btn desktop-mode-btn active" id="btn-mode-darts"><svg class="ico" aria-hidden="true"><use href="#i-board"/></svg><span>Dart-für-Dart</span></button>
+          <button type="button" role="tab" aria-selected="true" class="mode-btn mobile-mode-btn active" id="btn-mode-keypad"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><span>Tasten</span></button>
+          <button type="button" role="tab" aria-selected="false" class="mode-btn mobile-mode-btn" id="btn-mode-board"><svg class="ico" aria-hidden="true"><use href="#i-board"/></svg><span>Board</span></button>
           <button type="button" role="tab" aria-selected="false" class="mode-btn" id="btn-mode-sum">
-            <span class="btn-label-full">🔢 3-Dart Summe</span>
-            <span class="btn-label-compact">🔢 Summe</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-hash"/></svg>
+            <span class="btn-label-full">3-Dart-Summe</span>
+            <span class="btn-label-compact">Summe</span>
           </button>
           <button type="button" role="tab" aria-selected="false" class="mode-btn" id="btn-mode-voice">
-            <span class="btn-label-full">🎙️ Sprach-Eingabe</span>
-            <span class="btn-label-compact">🎙️ Sprache</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg>
+            <span class="btn-label-full">Sprache</span>
+            <span class="btn-label-compact">Sprache</span>
           </button>
         </div>
       </div>
@@ -215,41 +263,39 @@
         <div class="keypad-col">
           <!-- Multiplikator Tasten -->
           <div class="multiplier-bar">
-            <button class="multiplier-toggle-btn active" data-multiplier="1">SINGLE (1x)</button>
-            <button class="multiplier-toggle-btn" data-multiplier="2">DOUBLE (2x)</button>
-            <button class="multiplier-toggle-btn" data-multiplier="3">TRIPLE (3x)</button>
+            <button class="multiplier-toggle-btn active" data-multiplier="1">Single</button>
+            <button class="multiplier-toggle-btn" data-multiplier="2">Double <kbd>D</kbd></button>
+            <button class="multiplier-toggle-btn" data-multiplier="3">Triple <kbd>T</kbd></button>
           </div>
 
           <!-- Segmente 1 bis 20 + Bull & Miss -->
           <div class="numbers-grid">
-            <button class="segment-num-btn" data-value="20">20</button>
+            <!-- Segmente 1 bis 20 in natürlicher Reihenfolge -->
             <button class="segment-num-btn" data-value="1">1</button>
-            <button class="segment-num-btn" data-value="18">18</button>
-            <button class="segment-num-btn" data-value="4">4</button>
-            <button class="segment-num-btn" data-value="13">13</button>
-
-            <button class="segment-num-btn" data-value="6">6</button>
-            <button class="segment-num-btn" data-value="10">10</button>
-            <button class="segment-num-btn" data-value="15">15</button>
             <button class="segment-num-btn" data-value="2">2</button>
-            <button class="segment-num-btn" data-value="17">17</button>
-
             <button class="segment-num-btn" data-value="3">3</button>
-            <button class="segment-num-btn" data-value="19">19</button>
-            <button class="segment-num-btn" data-value="7">7</button>
-            <button class="segment-num-btn" data-value="16">16</button>
-            <button class="segment-num-btn" data-value="8">8</button>
-
-            <button class="segment-num-btn" data-value="11">11</button>
-            <button class="segment-num-btn" data-value="14">14</button>
-            <button class="segment-num-btn" data-value="9">9</button>
-            <button class="segment-num-btn" data-value="12">12</button>
+            <button class="segment-num-btn" data-value="4">4</button>
             <button class="segment-num-btn" data-value="5">5</button>
+            <button class="segment-num-btn" data-value="6">6</button>
+            <button class="segment-num-btn" data-value="7">7</button>
+            <button class="segment-num-btn" data-value="8">8</button>
+            <button class="segment-num-btn" data-value="9">9</button>
+            <button class="segment-num-btn" data-value="10">10</button>
+            <button class="segment-num-btn" data-value="11">11</button>
+            <button class="segment-num-btn" data-value="12">12</button>
+            <button class="segment-num-btn" data-value="13">13</button>
+            <button class="segment-num-btn" data-value="14">14</button>
+            <button class="segment-num-btn" data-value="15">15</button>
+            <button class="segment-num-btn" data-value="16">16</button>
+            <button class="segment-num-btn" data-value="17">17</button>
+            <button class="segment-num-btn" data-value="18">18</button>
+            <button class="segment-num-btn" data-value="19">19</button>
+            <button class="segment-num-btn" data-value="20">20</button>
 
             <!-- Sondertasten -->
-            <button class="segment-num-btn btn-outer-bull" data-value="25">25 (Bull)</button>
-            <button class="segment-num-btn btn-bull" data-value="BULL">50 (D-Bull)</button>
-            <button class="segment-num-btn btn-miss" data-value="0" style="grid-column: span 3;">0 (Fehlwurf / Miss)</button>
+            <button class="segment-num-btn btn-outer-bull" data-value="25" aria-label="Outer Bull 25">25</button>
+            <button class="segment-num-btn btn-bull" data-value="BULL" aria-label="Bullseye 50">Bull</button>
+            <button class="segment-num-btn btn-miss" data-value="0" aria-label="Fehlwurf (0)">Miss</button>
           </div>
         </div>
       </div>
@@ -271,7 +317,7 @@
           <button class="quick-sum-btn" data-sum="85">85</button>
           <button class="quick-sum-btn" data-sum="100">100</button>
           <button class="quick-sum-btn" data-sum="140">140</button>
-          <button class="quick-sum-btn" data-sum="180">180 🎯</button>
+          <button class="quick-sum-btn" data-sum="180">180</button>
         </div>
 
         <!-- Digitaler Numpad -->
@@ -287,7 +333,7 @@
           <button class="numpad-btn" data-digit="3">3</button>
           <button class="numpad-btn btn-clear" data-digit="CLEAR">C</button>
           <button class="numpad-btn" data-digit="0">0</button>
-          <button class="numpad-btn btn-enter" data-digit="ENTER">↵ Bestätigen</button>
+          <button class="numpad-btn btn-enter" data-digit="ENTER">Bestätigen</button>
         </div>
       </div>
 
@@ -330,6 +376,7 @@
       </div>
 
     </section>
+    </div>
   </main>
 
   <!-- ==========================================================================
@@ -340,16 +387,17 @@
   <div class="app-modal" id="modal-setup">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title">🎯 Neues Match konfigurieren</h2>
+        <h2 class="modal-title">Neues Match</h2>
         <button class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
       </div>
       <form id="setup-match-form">
         <div class="modal-body">
 
           <!-- Spielmodus Haupt-Auswahl -->
-          <div class="form-group" style="margin-bottom: 20px;">
-            <label for="setup-game-mode" style="color: var(--accent-gold); font-size: 0.95rem;">🎯 Spielmodus auswählen</label>
-            <select id="setup-game-mode" class="form-control" style="font-size: 1.05rem; font-weight: 700;">
+          <div class="form-group setup-mode-group">
+            <label for="setup-game-mode" class="setup-section-label">Spielmodus</label>
+            <div class="mode-card-picker" id="mode-card-picker" role="radiogroup" aria-label="Spielmodus"></div>
+            <select id="setup-game-mode" class="form-control mode-select-native">
               <optgroup label="Klassiker & Wettkampf">
                 <option value="X01" selected>🎯 X01 (301, 501, 701, 901)</option>
                 <option value="CRICKET">🏏 Cricket &amp; Cut-Throat</option>
@@ -375,7 +423,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-start-score">Startpunkte</label>
-                <select id="setup-start-score" class="form-control">
+                <select id="setup-start-score" class="form-control" data-chips>
                   <option value="501" selected>501</option>
                   <option value="301">301</option>
                   <option value="701">701</option>
@@ -383,19 +431,19 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="setup-in-rule">In-Regel</label>
-                <select id="setup-in-rule" class="form-control">
-                  <option value="STRAIGHT" selected>Straight In</option>
-                  <option value="DOUBLE">Double In</option>
-                  <option value="MASTER">Master In</option>
+                <label for="setup-in-rule">Check-in</label>
+                <select id="setup-in-rule" class="form-control" data-chips>
+                  <option value="STRAIGHT" selected data-short="Straight">Straight In</option>
+                  <option value="DOUBLE" data-short="Double">Double In</option>
+                  <option value="MASTER" data-short="Master">Master In</option>
                 </select>
               </div>
               <div class="form-group">
-                <label for="setup-out-rule">Out-Regel</label>
-                <select id="setup-out-rule" class="form-control">
-                  <option value="DOUBLE" selected>Double Out</option>
-                  <option value="STRAIGHT">Straight Out</option>
-                  <option value="MASTER">Master Out</option>
+                <label for="setup-out-rule">Check-out</label>
+                <select id="setup-out-rule" class="form-control" data-chips>
+                  <option value="DOUBLE" selected data-short="Double">Double Out</option>
+                  <option value="STRAIGHT" data-short="Straight">Straight Out</option>
+                  <option value="MASTER" data-short="Master">Master Out</option>
                 </select>
               </div>
             </div>
@@ -403,21 +451,21 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-legs-to-win">Legs zum Sieg (First to)</label>
-                <select id="setup-legs-to-win" class="form-control">
-                  <option value="1">1 Leg</option>
-                  <option value="2">2 Legs</option>
-                  <option value="3" selected>3 Legs (Best of 5)</option>
-                  <option value="4">4 Legs (Best of 7)</option>
-                  <option value="5">5 Legs (Best of 9)</option>
-                  <option value="7">7 Legs</option>
+                <select id="setup-legs-to-win" class="form-control" data-chips>
+                  <option value="1" data-short="1">1 Leg</option>
+                  <option value="2" data-short="2">2 Legs</option>
+                  <option value="3" selected data-short="3">3 Legs (Best of 5)</option>
+                  <option value="4" data-short="4">4 Legs (Best of 7)</option>
+                  <option value="5" data-short="5">5 Legs (Best of 9)</option>
+                  <option value="7" data-short="7">7 Legs</option>
                 </select>
               </div>
               <div class="form-group">
                 <label for="setup-sets-to-win">Sets zum Sieg</label>
-                <select id="setup-sets-to-win" class="form-control">
-                  <option value="1" selected>1 Set (Nur Legs)</option>
-                  <option value="3">3 Sets (World Champ)</option>
-                  <option value="5">5 Sets</option>
+                <select id="setup-sets-to-win" class="form-control" data-chips>
+                  <option value="1" selected data-short="1">1 Set (Nur Legs)</option>
+                  <option value="3" data-short="3">3 Sets (World Champ)</option>
+                  <option value="5" data-short="5">5 Sets</option>
                 </select>
               </div>
             </div>
@@ -427,10 +475,10 @@
           <div id="mode-options-cricket" class="mode-options-section" style="display: none;">
             <div class="form-group">
               <label for="setup-cricket-type">Cricket Variante</label>
-              <select id="setup-cricket-type" class="form-control">
-                <option value="STANDARD" selected>Standard Cricket (Eigene Punkte sammeln)</option>
-                <option value="CUT_THROAT">Cut-Throat Cricket (Strafpunkte für Gegner bei 3+ Spielern)</option>
-                <option value="NO_SCORE">No-Score Cricket (Reines Schließen ohne Punkte)</option>
+              <select id="setup-cricket-type" class="form-control" data-chips>
+                <option value="STANDARD" selected data-short="Standard">Standard Cricket (Eigene Punkte sammeln)</option>
+                <option value="CUT_THROAT" data-short="Cut-Throat">Cut-Throat Cricket (Strafpunkte für Gegner bei 3+ Spielern)</option>
+                <option value="NO_SCORE" data-short="No-Score">No-Score Cricket (Reines Schließen ohne Punkte)</option>
               </select>
             </div>
           </div>
@@ -440,10 +488,10 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-attc-variant">Treffer-Vorgabe</label>
-                <select id="setup-attc-variant" class="form-control">
-                  <option value="ANY" selected>Single / Jedes Segment zählt</option>
-                  <option value="DOUBLE_ONLY">Nur Doppel (D1 bis Bull)</option>
-                  <option value="TRIPLE_ONLY">Nur Triple (T1 bis Bull)</option>
+                <select id="setup-attc-variant" class="form-control" data-chips>
+                  <option value="ANY" selected data-short="Alle Felder">Single / Jedes Segment zählt</option>
+                  <option value="DOUBLE_ONLY" data-short="Nur Doppel">Nur Doppel (D1 bis Bull)</option>
+                  <option value="TRIPLE_ONLY" data-short="Nur Triple">Nur Triple (T1 bis Bull)</option>
                 </select>
               </div>
               <div class="form-group" style="display: flex; flex-direction: column; justify-content: center;">
@@ -486,10 +534,10 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-c121-darts">Darts pro Stufe</label>
-                <select id="setup-c121-darts" class="form-control">
-                  <option value="6">6 Darts (2 Aufnahmen – Pro)</option>
-                  <option value="9" selected>9 Darts (3 Aufnahmen – Klassisch)</option>
-                  <option value="12">12 Darts (4 Aufnahmen – Einsteiger)</option>
+                <select id="setup-c121-darts" class="form-control" data-chips>
+                  <option value="6" data-short="6 Darts">6 Darts (2 Aufnahmen – Pro)</option>
+                  <option value="9" selected data-short="9 Darts">9 Darts (3 Aufnahmen – Klassisch)</option>
+                  <option value="12" data-short="12 Darts">12 Darts (4 Aufnahmen – Einsteiger)</option>
                 </select>
               </div>
               <div class="form-group">
@@ -504,26 +552,26 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-c121-end-mode">Spielende durch</label>
-                <select id="setup-c121-end-mode" class="form-control">
-                  <option value="ATTEMPTS" selected>Feste Anzahl Stufenversuche</option>
-                  <option value="TARGET">Erreichen einer Zielstufe</option>
+                <select id="setup-c121-end-mode" class="form-control" data-chips>
+                  <option value="ATTEMPTS" selected data-short="Versuche">Feste Anzahl Stufenversuche</option>
+                  <option value="TARGET" data-short="Zielstufe">Erreichen einer Zielstufe</option>
                 </select>
               </div>
               <div class="form-group" id="group-c121-attempts">
                 <label for="setup-c121-attempts">Stufenversuche</label>
-                <select id="setup-c121-attempts" class="form-control">
-                  <option value="10">10 Versuche (Kurz)</option>
-                  <option value="15" selected>15 Versuche (Standard)</option>
-                  <option value="20">20 Versuche (Ausdauer)</option>
+                <select id="setup-c121-attempts" class="form-control" data-chips>
+                  <option value="10" data-short="10">10 Versuche (Kurz)</option>
+                  <option value="15" selected data-short="15">15 Versuche (Standard)</option>
+                  <option value="20" data-short="20">20 Versuche (Ausdauer)</option>
                 </select>
               </div>
               <div class="form-group" id="group-c121-target" style="display: none;">
                 <label for="setup-c121-target">Zielstufe (Checkout)</label>
-                <select id="setup-c121-target" class="form-control">
-                  <option value="125">125 checken</option>
-                  <option value="130" selected>130 checken</option>
-                  <option value="140">140 checken</option>
-                  <option value="170">170 (Big Fish) checken</option>
+                <select id="setup-c121-target" class="form-control" data-chips>
+                  <option value="125" data-short="125">125 checken</option>
+                  <option value="130" selected data-short="130">130 checken</option>
+                  <option value="140" data-short="140">140 checken</option>
+                  <option value="170" data-short="170">170 (Big Fish) checken</option>
                 </select>
               </div>
             </div>
@@ -542,9 +590,9 @@
               </div>
               <div class="form-group">
                 <label for="setup-catch40-order">Reihenfolge</label>
-                <select id="setup-catch40-order" class="form-control">
-                  <option value="ASCENDING" selected>Aufsteigend (61 ➔ 100)</option>
-                  <option value="RANDOM">Zufällig gemischt</option>
+                <select id="setup-catch40-order" class="form-control" data-chips>
+                  <option value="ASCENDING" selected data-short="Aufsteigend">Aufsteigend (61 ➔ 100)</option>
+                  <option value="RANDOM" data-short="Zufällig">Zufällig gemischt</option>
                 </select>
               </div>
             </div>
@@ -584,16 +632,16 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-killer-assign">Zahlenvergabe (1–20)</label>
-                <select id="setup-killer-assign" class="form-control">
-                  <option value="RANDOM" selected>Zufällige Zahl beim Start</option>
-                  <option value="THROW">Einwurf-Phase (1 Dart pro Spieler)</option>
+                <select id="setup-killer-assign" class="form-control" data-chips>
+                  <option value="RANDOM" selected data-short="Zufall">Zufällige Zahl beim Start</option>
+                  <option value="THROW" data-short="Einwurf">Einwurf-Phase (1 Dart pro Spieler)</option>
                 </select>
               </div>
               <div class="form-group">
                 <label for="setup-killer-lives">Startleben</label>
-                <select id="setup-killer-lives" class="form-control">
-                  <option value="3" selected>3 Leben (Klassisch)</option>
-                  <option value="5">5 Leben (Langdistanz)</option>
+                <select id="setup-killer-lives" class="form-control" data-chips>
+                  <option value="3" selected data-short="3 Leben">3 Leben (Klassisch)</option>
+                  <option value="5" data-short="5 Leben">5 Leben (Langdistanz)</option>
                 </select>
               </div>
             </div>
@@ -619,27 +667,27 @@
             <div class="form-row">
               <div class="form-group">
                 <label for="setup-countup-goal-mode">Spielziel</label>
-                <select id="setup-countup-goal-mode" class="form-control">
-                  <option value="ROUNDS" selected>Feste Aufnahmen-Anzahl (Count-Up)</option>
-                  <option value="RACE_SCORE">Ziel-Score-Rennen (Highscore Race)</option>
+                <select id="setup-countup-goal-mode" class="form-control" data-chips>
+                  <option value="ROUNDS" selected data-short="Runden">Feste Aufnahmen-Anzahl (Count-Up)</option>
+                  <option value="RACE_SCORE" data-short="Zielpunkte">Ziel-Score-Rennen (Highscore Race)</option>
                 </select>
               </div>
               <div class="form-group" id="group-countup-rounds">
                 <label for="setup-countup-rounds">Aufnahmen (Runden)</label>
-                <select id="setup-countup-rounds" class="form-control">
-                  <option value="8" selected>8 Aufnahmen (24 Darts – Klassisch)</option>
-                  <option value="10">10 Aufnahmen (30 Darts)</option>
-                  <option value="15">15 Aufnahmen (45 Darts)</option>
-                  <option value="20">20 Aufnahmen (60 Darts)</option>
+                <select id="setup-countup-rounds" class="form-control" data-chips>
+                  <option value="8" selected data-short="8">8 Aufnahmen (24 Darts – Klassisch)</option>
+                  <option value="10" data-short="10">10 Aufnahmen (30 Darts)</option>
+                  <option value="15" data-short="15">15 Aufnahmen (45 Darts)</option>
+                  <option value="20" data-short="20">20 Aufnahmen (60 Darts)</option>
                 </select>
               </div>
               <div class="form-group" id="group-countup-target" style="display: none;">
                 <label for="setup-countup-target">Zielpunktzahl</label>
-                <select id="setup-countup-target" class="form-control">
-                  <option value="300">300 Punkte</option>
-                  <option value="500" selected>500 Punkte</option>
-                  <option value="750">750 Punkte</option>
-                  <option value="1000">1000 Punkte</option>
+                <select id="setup-countup-target" class="form-control" data-chips>
+                  <option value="300" data-short="300">300 Punkte</option>
+                  <option value="500" selected data-short="500">500 Punkte</option>
+                  <option value="750" data-short="750">750 Punkte</option>
+                  <option value="1000" data-short="1000">1000 Punkte</option>
                 </select>
               </div>
             </div>
@@ -657,52 +705,52 @@
 
           <div class="form-group">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-              <label style="margin: 0;">Spieler & Gegner (1 bis 8 Teilnehmer)</label>
-              <button type="button" class="btn btn-sm" id="btn-quick-open-profiles" style="font-size: 0.8rem; padding: 4px 8px;">
-                👤 Profile verwalten
+              <label style="margin: 0;" class="setup-section-label">Spieler <span class="label-hint">1 – 8</span></label>
+              <button type="button" class="btn btn-sm btn-ghost" id="btn-quick-open-profiles">
+                <svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Profile
               </button>
             </div>
             <div class="setup-players-list" id="setup-players-container">
               <div class="setup-player-row">
                 <select class="setup-player-select form-control">
-                  <option value="">-- Profil auswählen --</option>
+                  <option value="">Gast / Profil wählen</option>
                 </select>
                 <input type="text" class="player-name-input form-control" value="Spieler 1" required />
-                <label class="bot-label"><input type="checkbox" class="player-bot-toggle" /> Bot</label>
+                <label class="bot-label"><input type="checkbox" class="player-bot-toggle" /> <span>Bot</span></label>
                 <select class="player-bot-avg form-control" disabled>
-                  <option value="35">Anfänger (Avg 35)</option>
-                  <option value="50">Hobbyspieler (Avg 50)</option>
-                  <option value="65" selected>Vereinsspieler (Avg 65)</option>
-                  <option value="80">Halbprofi (Avg 80)</option>
-                  <option value="95">PDC Pro (Avg 95)</option>
+                  <option value="35">Anfänger (Ø 35)</option>
+                  <option value="50">Hobby (Ø 50)</option>
+                  <option value="65" selected>Verein (Ø 65)</option>
+                  <option value="80">Halbprofi (Ø 80)</option>
+                  <option value="95">Profi (Ø 95)</option>
                 </select>
-                <input type="color" class="player-color-input" value="#00e5ff" />
-                <button type="button" class="btn-remove-player btn-danger" aria-label="Spieler entfernen">✕</button>
+                <input type="color" class="player-color-input" value="#c8f560" aria-label="Spielerfarbe" />
+                <button type="button" class="btn-remove-player" aria-label="Spieler entfernen"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
               </div>
 
               <div class="setup-player-row">
                 <select class="setup-player-select form-control">
-                  <option value="">-- Profil auswählen --</option>
+                  <option value="">Gast / Profil wählen</option>
                 </select>
                 <input type="text" class="player-name-input form-control" value="DartBot" required />
-                <label class="bot-label"><input type="checkbox" class="player-bot-toggle" checked /> Bot</label>
+                <label class="bot-label"><input type="checkbox" class="player-bot-toggle" checked /> <span>Bot</span></label>
                 <select class="player-bot-avg form-control">
-                  <option value="35">Anfänger (Avg 35)</option>
-                  <option value="50">Hobbyspieler (Avg 50)</option>
-                  <option value="65" selected>Vereinsspieler (Avg 65)</option>
-                  <option value="80">Halbprofi (Avg 80)</option>
-                  <option value="95">PDC Pro (Avg 95)</option>
+                  <option value="35">Anfänger (Ø 35)</option>
+                  <option value="50">Hobby (Ø 50)</option>
+                  <option value="65" selected>Verein (Ø 65)</option>
+                  <option value="80">Halbprofi (Ø 80)</option>
+                  <option value="95">Profi (Ø 95)</option>
                 </select>
-                <input type="color" class="player-color-input" value="#ff2a70" />
-                <button type="button" class="btn-remove-player btn-danger" aria-label="Spieler entfernen">✕</button>
+                <input type="color" class="player-color-input" value="#5cc8ff" aria-label="Spielerfarbe" />
+                <button type="button" class="btn-remove-player" aria-label="Spieler entfernen"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
               </div>
             </div>
-            <button type="button" class="btn" id="btn-add-setup-player">+ Weiteren Spieler hinzufügen</button>
+            <button type="button" class="btn btn-dashed" id="btn-add-setup-player"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Spieler hinzufügen</button>
           </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn modal-close-btn">Abbrechen</button>
-          <button type="submit" class="btn btn-primary">Match Starten 🎯</button>
+          <button type="submit" class="btn btn-primary btn-start-match">Match starten</button>
         </div>
       </form>
     </div>
@@ -937,27 +985,24 @@
   <div class="app-modal" id="modal-settings">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title">⚙️ Einstellungen & Design</h2>
+        <h2 class="modal-title">Einstellungen</h2>
         <button class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label>Scoreboard Design & Themes</label>
-          <div class="theme-picker-group">
-            <button type="button" class="theme-btn active" data-theme="theme-pdc">
-              🌟 PDC Stage Neon
+          <label id="theme-picker-label">Darstellung</label>
+          <div class="theme-picker-group" role="radiogroup" aria-labelledby="theme-picker-label">
+            <button type="button" class="theme-btn active" data-theme="theme-dark" role="radio" aria-checked="true">
+              <svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg> Dunkel
             </button>
-            <button type="button" class="theme-btn" data-theme="theme-chalkboard">
-              🪵 Pub Kreidetafel
-            </button>
-            <button type="button" class="theme-btn" data-theme="theme-modern-dark">
-              🌑 Modern OLED Dark
+            <button type="button" class="theme-btn" data-theme="theme-light" role="radio" aria-checked="false">
+              <svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg> Hell
             </button>
           </div>
         </div>
 
         <div class="form-group" style="margin-top: 20px;">
-          <label>Audio & Caller Feedback</label>
+          <label>Audio &amp; Caller</label>
           <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px;">
             <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
               <input type="checkbox" id="setting-sound-fx" checked />
@@ -975,7 +1020,7 @@
         </div>
 
         <div class="form-group" style="margin-top: 20px;">
-          <label for="setting-voice-lang">🎙️ Spracherkennung (Voice-Scoring am Oche)</label>
+          <label for="setting-voice-lang">Spracherkennung (Voice-Scoring)</label>
           <select id="setting-voice-lang" class="form-control" style="margin-top: 6px;">
             <option value="de-DE" selected>🇩🇪 Deutsch + englische Darts-Begriffe (Standard)</option>
             <option value="en-GB">🇬🇧 English (UK Caller / Darts Slang)</option>
@@ -985,7 +1030,7 @@
         <div class="form-group" id="pwa-install-group" style="margin-top: 20px;" hidden>
           <label>Wand-Tablet &amp; App-Installation</label>
           <button type="button" class="btn btn-primary" id="install-app" hidden>
-            📲 Darts Master als App installieren
+            Darts Master als App installieren
           </button>
           <p id="install-status" role="status" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px;"></p>
         </div>
@@ -1212,35 +1257,35 @@
   <!-- Natives Mobile-Hauptmenü Bottom-Sheet (<dialog>) -->
   <dialog id="mobile-menu-dialog" class="mobile-sheet-dialog" closedby="any" aria-labelledby="mobile-menu-title">
     <div class="mobile-sheet-header">
-      <h1 id="mobile-menu-title" class="modal-title">🎯 Darts Master</h1>
+      <h1 id="mobile-menu-title" class="modal-title">Darts Master</h1>
       <form method="dialog">
         <button type="submit" value="close" class="modal-close-btn" aria-label="Menü schließen" autofocus>&times;</button>
       </form>
     </div>
     <div class="mobile-sheet-grid">
       <button type="button" class="mobile-nav-item" data-menu-action="new-match">
-        <span class="nav-icon" aria-hidden="true">🎯</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></span>
         <span class="nav-text"><strong>Neues Match</strong><small>Alle 11 Spiel- &amp; Trainingsmodi</small></span>
       </button>
       <button type="button" class="mobile-nav-item" data-menu-action="live-room">
-        <span class="nav-icon" aria-hidden="true">📡</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-broadcast"/></svg></span>
         <span class="nav-text"><strong>Live-Raum &amp; Online</strong><small>TV-Remote, QR-Code &amp; Online-Duell</small></span>
       </button>
       <button type="button" class="mobile-nav-item" data-menu-action="match-stats">
-        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-activity"/></svg></span>
         <span class="nav-text"><strong>Aktuelle Match-Stats</strong><small>Scolia-Auswertung &amp; Runden-Scorecard</small></span>
       </button>
       <button type="button" class="mobile-nav-item" data-menu-action="h2h-stats">
-        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span>
         <span class="nav-text"><strong>Statistiken, H2H &amp; Heatmap</strong><small>Langzeit-Bilanz, Streuwolke &amp; Export</small></span>
       </button>
       <button type="button" class="mobile-nav-item" data-menu-action="profiles">
-        <span class="nav-icon" aria-hidden="true">👤</span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg></span>
         <span class="nav-text"><strong>Spieler-Profile</strong><small>Avatare, Lieblingsdoppel &amp; Chimes</small></span>
       </button>
       <button type="button" class="mobile-nav-item" data-menu-action="settings">
-        <span class="nav-icon" aria-hidden="true">⚙️</span>
-        <span class="nav-text"><strong>Design, Audio &amp; App</strong><small>Themes, Caller-Stimme &amp; PWA-Install</small></span>
+        <span class="nav-icon" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg></span>
+        <span class="nav-text"><strong>Einstellungen</strong><small>Hell/Dunkel, Caller-Stimme &amp; App-Install</small></span>
       </button>
     </div>
   </dialog>
