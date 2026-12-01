@@ -7,6 +7,16 @@ import { DartsHeatmap } from './heatmap.js';
 import { DartboardUI } from './dartboard.js';
 
 export class StatsDashboard {
+  static modeLabel(mode) {
+    const labels = {
+      x01: 'X01', cricket: 'Cricket', jdc_challenge: 'JDC Challenge', checkout_121: '121 Ladder',
+      catch_40: 'Catch 40', bobs_27: "Bob's 27", count_up: 'Count-Up', around_the_clock: 'Around the Clock',
+      killer: 'Killer', halve_it: 'Halve-It', shanghai: 'Shanghai'
+    };
+    const key = String(mode || '').toLowerCase();
+    return labels[key] || String(mode || '').replace(/_/g, ' ');
+  }
+
   constructor(app) {
     this.app = app;
     this.activeTab = 'h2h';
@@ -158,7 +168,7 @@ export class StatsDashboard {
       players.forEach((p, idx) => {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = `${p.avatar || '🎯'} ${p.name}`;
+        opt.textContent = p.name;
         if (current ? p.id === current : idx === selectedIndex) {
           opt.selected = true;
         }
@@ -229,11 +239,11 @@ export class StatsDashboard {
     // Build H2H Dashboard HTML
     this.h2hStatsContent.innerHTML = `
       <div class="h2h-scoreboard">
-        <div class="h2h-player-card" style="border-top: 4px solid ${pA?.color || '#00f0ff'}">
-          <div class="avatar">${pA?.avatar || '⚡'}</div>
+        <div class="h2h-player-card" style="--player-accent: ${pA?.color || '#c8f560'}">
+          <div class="avatar">${pA?.avatar || (pA?.name || 'A').slice(0, 2).toUpperCase()}</div>
           <div class="name">${pA?.name || 'Spieler 1'}</div>
           <div class="wins-big">${winsA}</div>
-          <div class="wins-label">SIEGE</div>
+          <div class="wins-label">Siege</div>
         </div>
 
         <div class="h2h-vs-divider">
@@ -241,11 +251,11 @@ export class StatsDashboard {
           <div class="vs-badge">VS</div>
         </div>
 
-        <div class="h2h-player-card" style="border-top: 4px solid ${pB?.color || '#ff0055'}">
-          <div class="avatar">${pB?.avatar || '🦅'}</div>
+        <div class="h2h-player-card" style="--player-accent: ${pB?.color || '#5cc8ff'}">
+          <div class="avatar">${pB?.avatar || (pB?.name || 'B').slice(0, 2).toUpperCase()}</div>
           <div class="name">${pB?.name || 'Spieler 2'}</div>
           <div class="wins-big">${winsB}</div>
-          <div class="wins-label">SIEGE</div>
+          <div class="wins-label">Siege</div>
         </div>
       </div>
 
@@ -277,7 +287,7 @@ export class StatsDashboard {
         <div class="modes-grid">
           ${Object.keys(modeWins).length > 0 ? Object.entries(modeWins).map(([mode, data]) => `
             <div class="mode-badge-card">
-              <div class="mode-name">${mode.toUpperCase()} (${data.total})</div>
+              <div class="mode-name">${StatsDashboard.modeLabel(mode)} <span>· ${data.total}</span></div>
               <div class="mode-score">${data.a} : ${data.b}</div>
             </div>
           `).join('') : '<div class="empty-state">Noch keine direkten Duelle absolviert.</div>'}
@@ -309,7 +319,7 @@ export class StatsDashboard {
 
       card.innerHTML = `
         <div class="history-card-header">
-          <span class="mode-tag">${(m.mode || 'x01').toUpperCase()}</span>
+          <span class="mode-tag">${StatsDashboard.modeLabel(m.mode || 'x01')}</span>
           <span class="date-tag">${dateStr}</span>
         </div>
         <div class="history-players">
@@ -318,13 +328,13 @@ export class StatsDashboard {
           <span class="${m.winnerId === m.players?.[1]?.id ? 'is-winner' : ''}">${p2}</span>
         </div>
         <div class="history-winner">
-          🏆 Sieger: <strong>${winner}</strong>
+          <svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> <strong>${winner}</strong>
         </div>
         <div class="history-actions">
-          <button class="btn-sm btn-scolia" style="background: rgba(0, 240, 255, 0.15); border-color: var(--accent-cyan); color: var(--accent-cyan);" title="Scolia Spiel- & Leg-Analyse">🎯 Scolia-Analyse</button>
-          <button class="btn-sm btn-print" title="PDF Spielbericht drucken">🖨️ Bericht</button>
-          <button class="btn-sm btn-csv" title="Darts CSV">📄 CSV</button>
-          <button class="btn-sm btn-del" title="Löschen">🗑️</button>
+          <button class="btn btn-sm btn-scolia" title="Spiel- & Leg-Analyse"><svg class="ico" aria-hidden="true"><use href="#i-activity"/></svg><span>Analyse</span></button>
+          <button class="btn btn-sm btn-icon btn-print" title="PDF-Spielbericht drucken" aria-label="Spielbericht drucken"><svg class="ico" aria-hidden="true"><use href="#i-printer"/></svg></button>
+          <button class="btn btn-sm btn-icon btn-csv" title="Darts als CSV" aria-label="Darts als CSV exportieren"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button>
+          <button class="btn btn-sm btn-icon btn-del" title="Match löschen" aria-label="Match löschen"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>
         </div>
       `;
 
