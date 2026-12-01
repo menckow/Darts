@@ -2419,10 +2419,13 @@ class DartsApp {
       .replace(/\s{2,}/g, ' ')
       .trim();
     container.appendChild(toast);
+    // Längere Meldungen (v. a. Fehler) bleiben länger stehen, damit man sie lesen kann
+    const textLength = toast.textContent.length;
+    const duration = textLength > 60 ? Math.min(8000, 2500 + textLength * 45) : 2500;
     setTimeout(() => {
       toast.classList.add('fade-out');
       setTimeout(() => toast.remove(), 400);
-    }, 2500);
+    }, duration);
   }
 
   trigger180Overlay() {
@@ -3085,7 +3088,13 @@ class DartsApp {
         const codeVal = document.getElementById('join-room-code')?.value.trim() || '';
         const typeVal = document.getElementById('join-room-type')?.value || 'ONLINE';
         const submitBtn = document.getElementById('btn-submit-join-room');
-        if (submitBtn) submitBtn.disabled = true;
+        const errorBox = document.getElementById('join-room-error');
+        if (errorBox) { errorBox.hidden = true; errorBox.textContent = ''; }
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.dataset.label = submitBtn.dataset.label || submitBtn.innerHTML;
+          submitBtn.textContent = 'Verbinde …';
+        }
 
         try {
           await this.roomSync.joinRoom(codeVal, typeVal, {
@@ -3100,9 +3109,20 @@ class DartsApp {
             this.showToast(`🌍 Mit Online-Lobby ${this.roomSync.roomCode} verbunden!`, 'toast-win');
           }
         } catch (err) {
-          this.showToast(err.message || 'Beitritt fehlgeschlagen.', 'toast-bust');
+          this.renderLiveRoomUI();
+          const message = err.message || 'Beitritt fehlgeschlagen.';
+          if (errorBox) {
+            errorBox.textContent = message;
+            errorBox.hidden = false;
+            errorBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          } else {
+            this.showToast(message, 'toast-bust');
+          }
         } finally {
-          if (submitBtn) submitBtn.disabled = false;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            if (submitBtn.dataset.label) submitBtn.innerHTML = submitBtn.dataset.label;
+          }
         }
       });
     }

@@ -288,3 +288,9 @@ Nein, alle Daten werden in der clientseitigen IndexedDB deines Browsers dauerhaf
 
 Dieses Projekt ist für private und vereinsmäßige Darts-Nutzung frei verwendbar (Open Source).
 Viel Spaß beim Training und *Good Darts!* 🎯
+
+### Online-Duell über verschiedene Netze (TURN)
+
+Ohne TURN-Server klappt der Beitritt per Raum-Code meist nur, wenn beide Geräte im selben WLAN sind. Zwischen verschiedenen Netzen (Handy im Mobilfunk, Firmen- oder Hotel-WLAN, Router mit Carrier-NAT) erscheint sonst „Direkte Verbindung zum Gastgeber nicht möglich“.
+
+Abhilfe: In `js/net/turn-config.js` einen kostenlosen TURN-Zugang eintragen, z. B. [Open Relay von Metered](https://www.metered.ca/tools/openrelay/) (kostenloses Kontingent, API-Key aus dem Dashboard). Die Anleitung steht direkt in der Datei.

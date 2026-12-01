@@ -7377,3 +7377,19 @@ select.is-enhanced {
   border-color: var(--border-color);
   color: var(--text-soft);
 }
+
+/* Fehlermeldung direkt im Formular (bleibt stehen, bis erneut versucht wird) */
+.form-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(var(--danger-rgb), 0.35);
+  background: rgba(var(--danger-rgb), 0.1);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.form-error[hidden] {
+  display: none;
+}
