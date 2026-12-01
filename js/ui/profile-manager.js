@@ -111,25 +111,25 @@ export class ProfileManager {
     this.profiles.forEach(p => {
       const card = document.createElement('div');
       card.className = `profile-card ${p.isBot ? 'bot-card' : ''}`;
-      card.style.borderLeft = `4px solid ${p.color || '#00f0ff'}`;
+      card.style.setProperty('--player-accent', p.color || '#c8f560');
 
       card.innerHTML = `
         <div class="profile-card-header">
-          <span class="profile-avatar">${p.avatar || '🎯'}</span>
+          <span class="profile-avatar">${p.isBot ? '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>' : (p.avatar || '🎯')}</span>
           <div class="profile-details">
             <div class="profile-name">
               ${p.name}
-              ${p.isBot ? '<span class="badge-bot">BOT</span>' : ''}
+              ${p.isBot ? '<span class="badge-bot">Bot</span>' : ''}
             </div>
             <div class="profile-sub">
-              Lieblings-Doppel: <strong>${p.favoriteDouble || 'D20'}</strong> • Handikap: ${p.handicap || 0}
+              Lieblings-Doppel <strong>${p.favoriteDouble || 'D20'}</strong>${p.handicap ? ` · Handikap ${p.handicap > 0 ? '+' : ''}${p.handicap}` : ''}
             </div>
           </div>
         </div>
         <div class="profile-actions">
-          <button class="btn-icon btn-sound-preview" title="Sound abspielen">🔊</button>
-          ${!p.isBot ? `<button class="btn-icon btn-edit-profile" title="Bearbeiten">✏️</button>` : ''}
-          ${!p.isBot ? `<button class="btn-icon btn-delete-profile" title="Löschen">🗑️</button>` : ''}
+          <button class="btn btn-icon btn-sound-preview" title="Walk-On-Sound abspielen" aria-label="Sound von ${p.name} abspielen"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg></button>
+          ${!p.isBot ? `<button class="btn btn-icon btn-edit-profile" title="Bearbeiten" aria-label="${p.name} bearbeiten"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button>` : ''}
+          ${!p.isBot ? `<button class="btn btn-icon btn-delete-profile" title="Löschen" aria-label="${p.name} löschen"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>` : ''}
         </div>
       `;
 
@@ -232,7 +232,7 @@ export class ProfileManager {
 
       // Human players
       const humansGroup = document.createElement('optgroup');
-      humansGroup.label = '👤 Gespeicherte Profile';
+      humansGroup.label = 'Gespeicherte Profile';
       this.profiles.filter(p => !p.isBot).forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.id;
@@ -244,7 +244,7 @@ export class ProfileManager {
 
       // Bot players
       const botsGroup = document.createElement('optgroup');
-      botsGroup.label = '🤖 Darts Bots';
+      botsGroup.label = 'Bots';
       this.profiles.filter(p => p.isBot).forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.id;

@@ -1431,13 +1431,13 @@ class DartsApp {
 
     const langTag = this.voiceScorer?.lang === 'en-GB' ? 'EN' : 'DE';
     if (this.isVoiceSumMode()) {
-      badge.textContent = `🎯 ${this.engine.gameMode === 'X01' ? 'X01' : 'Count-Up'} (${langTag}): 3-Dart-Summe (0–180)`;
+      badge.textContent = `${this.engine.gameMode === 'X01' ? 'X01' : 'Count-Up'} · ${langTag} · 3-Dart-Summe ansagen`;
       const chips = this.voiceScorer?.lang === 'en-GB'
         ? ['"One hundred forty"', '"Twenty six"', '"40 in 2 darts"', '"Checkout"', '"Undo"']
         : ['„Hundertvierzig“', '„Sechsundzwanzig“', '„40 mit 2 Darts“', '„Rest“', '„Zurück“'];
       examplesRow.innerHTML = chips.map((c) => `<span class="voice-example-chip">${c}</span>`).join('');
     } else {
-      badge.textContent = `🎯 ${this.engine.gameMode.replace(/_/g, ' ')} (${langTag}): 1–3 Segmente ansagen`;
+      badge.textContent = `${this.engine.gameMode.replace(/_/g, ' ')} · ${langTag} · 1–3 Segmente ansagen`;
       const chips = this.voiceScorer?.lang === 'en-GB'
         ? ['"Triple 20, Single 20, Miss"', '"Double 16"', '"Bullseye"', '"Undo"']
         : ['„Triple 20, Single 20, Miss“', '„Doppel 16“', '„Bullseye“', '„Zurück“'];
@@ -1904,9 +1904,9 @@ class DartsApp {
       if (rec && rec.length > 0) {
         checkoutEl.innerHTML = `
           <div class="checkout-guide-content">
-            <span class="checkout-label">🎯 CHECKOUT WEG:</span>
+            <span class="checkout-label">Checkout:</span>
             <div class="checkout-chips">
-              ${rec.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow">➔</span>')}
+              ${rec.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow" aria-hidden="true">›</span>')}
             </div>
           </div>
         `;
@@ -1926,7 +1926,7 @@ class DartsApp {
       }
 
       attcEl.innerHTML = `
-        <span class="mode-banner-badge">ZIEL FÜR ${activePlayer.name}:</span>
+        <span class="mode-banner-badge">Ziel für ${activePlayer.name}:</span>
         <span class="mode-banner-highlight">${targetLabel}</span>
         <div class="attc-track-container">${chipsHtml}</div>
       `;
@@ -1935,7 +1935,7 @@ class DartsApp {
       const dTarget = this.engine.getCurrentDoubleTarget();
       const doubleVal = (this.engine.currentRound === 21 ? 25 : this.engine.currentRound) * 2;
       bobsEl.innerHTML = `
-        <span class="mode-banner-badge">RUNDE ${this.engine.currentRound}/21:</span>
+        <span class="mode-banner-badge">Runde ${this.engine.currentRound}/21:</span>
         <span class="mode-banner-highlight">Doppel ${dTarget}</span>
         <span style="color: var(--text-main); font-size: 0.95rem;">Treffer: <strong>+${doubleVal} Pkt</strong> | Fehlwurf: <strong>-${doubleVal} Pkt</strong></span>
       `;
@@ -1947,12 +1947,12 @@ class DartsApp {
       const hasTriple = this.engine.currentTurnDarts.some(d => d.value === target && d.multiplier === 3);
 
       shanghaiEl.innerHTML = `
-        <span class="mode-banner-badge">RUNDE ZIEL:</span>
+        <span class="mode-banner-badge">Ziel:</span>
         <span class="mode-banner-highlight">${target}</span>
         <div class="shanghai-turn-chips">
-          <span class="shanghai-chip ${hasSingle ? 'hit' : ''}">SINGLE</span>
-          <span class="shanghai-chip ${hasDouble ? 'hit' : ''}">DOUBLE</span>
-          <span class="shanghai-chip ${hasTriple ? 'hit' : ''}">TRIPLE</span>
+          <span class="shanghai-chip ${hasSingle ? 'hit' : ''}">Single</span>
+          <span class="shanghai-chip ${hasDouble ? 'hit' : ''}">Double</span>
+          <span class="shanghai-chip ${hasTriple ? 'hit' : ''}">Triple</span>
         </div>
       `;
       shanghaiEl.style.display = 'flex';
@@ -1961,13 +1961,13 @@ class DartsApp {
       const turnLeft = Math.max(1, 3 - this.engine.currentTurnDarts.length);
       const advice = getTrainingCheckoutAdvice(activePlayer.currentScore, totalLeft, turnLeft, activePlayer.favDouble);
       const chips = (advice && advice.length > 0)
-        ? `<div class="checkout-chips">${advice.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow">➔</span>')}</div>`
+        ? `<div class="checkout-chips">${advice.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow" aria-hidden="true">›</span>')}</div>`
         : '';
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">STUFE ${activePlayer.targetLevel}:</span>
-        <span class="dart-budget-pill">🎯 Dart ${Math.min(activePlayer.attemptDartsUsed + 1, this.engine.dartLimit)} / ${this.engine.dartLimit} (${totalLeft} übrig)</span>
-        ${this.engine.failRule === 'SAFE_HAVEN' ? `<span class="badge format-badge">🛡️ Safe-Haven: ${activePlayer.safeHavenLevel}</span>` : ''}
+        <span class="mode-banner-badge">Stufe ${activePlayer.targetLevel}:</span>
+        <span class="dart-budget-pill">Dart ${Math.min(activePlayer.attemptDartsUsed + 1, this.engine.dartLimit)} / ${this.engine.dartLimit} (${totalLeft} übrig)</span>
+        ${this.engine.failRule === 'SAFE_HAVEN' ? `<span class="badge format-badge">Safe-Haven: ${activePlayer.safeHavenLevel}</span>` : ''}
         ${chips}
       `;
       customEl.style.display = 'flex';
@@ -1977,11 +1977,11 @@ class DartsApp {
       const turnLeft = Math.max(1, 3 - this.engine.currentTurnDarts.length);
       const advice = getTrainingCheckoutAdvice(activePlayer.remainingTargetScore, totalLeft, turnLeft, activePlayer.favDouble);
       const chips = (advice && advice.length > 0)
-        ? `<div class="checkout-chips">${advice.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow">➔</span>')}</div>`
+        ? `<div class="checkout-chips">${advice.map(c => `<span class="checkout-chip">${c}</span>`).join('<span class="arrow" aria-hidden="true">›</span>')}</div>`
         : '';
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">AUFGABE ${targetVal}${targetVal === 99 ? ' (3 Darts = 3 Pkt!)' : ''}:</span>
+        <span class="mode-banner-badge">Aufgabe ${targetVal}${targetVal === 99 ? ' (3 Darts = 3 Pkt!)' : ''}:</span>
         <span class="dart-budget-pill">Dart ${Math.min(activePlayer.attemptDartsUsed + 1, 6)} / 6</span>
         ${chips}
       `;
@@ -2020,7 +2020,7 @@ class DartsApp {
       }
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">${info.phaseTitle.toUpperCase()}:</span>
+        <span class="mode-banner-badge">${info.phaseTitle}:</span>
         <span class="mode-banner-highlight">${info.label}</span>
         ${phaseSpecificHtml}
         <span class="jdc-shirt-pill" style="border-color: ${shirt.color}; color: ${shirt.color};">${shirt.badge}${nextHint}</span>
@@ -2043,7 +2043,7 @@ class DartsApp {
       }
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">RUNDE ${this.engine.roundIndex + 1}/${this.engine.roundsList.length}:</span>
+        <span class="mode-banner-badge">Runde ${this.engine.roundIndex + 1}/${this.engine.roundsList.length}:</span>
         <span class="mode-banner-highlight">${roundDef.label}</span>
         ${extraHint}
         <div class="attc-track-container">${trackHtml}</div>
@@ -2054,13 +2054,13 @@ class DartsApp {
       if (this.engine.phase === 'ASSIGN_NUMBERS') {
         const taken = this.engine.players.map(p => p.killerNumber).filter(Boolean);
         customEl.innerHTML = `
-          <span class="mode-banner-badge">EINWURF-PHASE (${activePlayer.name}):</span>
+          <span class="mode-banner-badge">Einwurf-Phase (${activePlayer.name}):</span>
           <span style="color: var(--text-main);">Wirf 1 Dart auf ein freies Zahlenfeld (1–20)!</span>
           ${taken.length > 0 ? `<span class="badge leg-badge">Vergeben: ${taken.join(', ')}</span>` : ''}
         `;
       } else if (!activePlayer.isKiller) {
         customEl.innerHTML = `
-          <span class="mode-banner-badge">WERDE ZUM KILLER:</span>
+          <span class="mode-banner-badge">Werde zum Killer:</span>
           <span class="mode-banner-highlight">Triff Doppel D${activePlayer.killerNumber}</span>
           <span style="color: var(--text-muted); font-size: 0.9rem;">Erst als Killer kannst du Gegnern Leben abziehen!</span>
         `;
@@ -2070,9 +2070,9 @@ class DartsApp {
           .map(p => `${p.name}: ${this.engine.hitRule === 'ANY_RING' ? p.killerNumber : 'D' + p.killerNumber}`)
           .join(' • ');
         customEl.innerHTML = `
-          <span class="mode-banner-badge">${activePlayer.name.toUpperCase()} IST AUF JAGD:</span>
+          <span class="mode-banner-badge">${activePlayer.name} ist auf Jagd:</span>
           <span class="mode-banner-highlight">${targets || 'Keine Ziele'}</span>
-          ${this.engine.selfSuicide ? `<span class="badge" style="background: rgba(255,34,85,0.2); color: var(--accent-danger);">⚠️ Vorsicht vor eigener ${activePlayer.killerNumber}!</span>` : ''}
+          ${this.engine.selfSuicide ? `<span class="badge" style="background: rgba(255,34,85,0.2); color: var(--accent-danger);">Vorsicht vor eigener ${activePlayer.killerNumber}!</span>` : ''}
         `;
       }
       customEl.style.display = 'flex';
@@ -2085,7 +2085,7 @@ class DartsApp {
         : `Aufnahme ${Math.min(this.engine.currentRound, this.engine.maxRounds)} von ${this.engine.maxRounds}`;
 
       customEl.innerHTML = `
-        <span class="mode-banner-badge">HIGHSCORE SCORING:</span>
+        <span class="mode-banner-badge">Highscore:</span>
         <span class="mode-banner-highlight">${goalText}</span>
         <span class="dart-budget-pill">${filterText}</span>
       `;
@@ -2238,7 +2238,7 @@ class DartsApp {
         }
         const hearts = [];
         for (let i = 0; i < player.maxLives; i++) {
-          hearts.push(i < player.lives ? '❤️' : '🖤');
+          hearts.push(`<svg class="life-heart ${i < player.lives ? 'is-on' : ''}" aria-hidden="true"><use href="#i-heart"/></svg>`);
         }
         customCenterHtml = `
           <div class="killer-card-row">
@@ -2314,70 +2314,62 @@ class DartsApp {
     }
   }
 
+  renderCricketMark(marks) {
+    if (!marks) return '<span class="cricket-mark-empty" aria-hidden="true"></span>';
+    const slash = '<path d="M7 17 17 7"/>';
+    const cross = '<path d="M7 17 17 7M7 7l10 10"/>';
+    const circle = '<circle cx="12" cy="12" r="9"/>';
+    const body = marks === 1 ? slash : (marks === 2 ? cross : cross + circle);
+    return `<svg class="cricket-mark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
+  }
+
   renderCricketMatrix() {
     const container = document.getElementById('cricket-matrix-container');
     if (!container) return;
 
-    let html = `
-      <table class="cricket-matrix-table">
-        <thead>
-          <tr>
-    `;
+    const players = this.engine.players;
+    // Klassische Kreidetafel-Anordnung bei 2 Spielern: Marks | Zahl | Marks
+    const mirrored = players.length === 2;
+    const markWord = (m) => (m >= 3 ? 'geschlossen' : (m === 2 ? '2 Treffer' : (m === 1 ? '1 Treffer' : 'offen')));
 
-    // Spieler-Spalten Header
-    this.engine.players.forEach((p, idx) => {
-      const isActive = (idx === this.engine.currentPlayerIndex);
+    const headCell = (p, idx) => {
+      const isActive = idx === this.engine.currentPlayerIndex;
       const mpr = this.engine.getPlayerMPR(p).toFixed(1);
-      html += `
-        <th class="cricket-header-player ${isActive ? 'active-col' : ''}" style="color:${p.color};">
-          <div>${p.name} ${p.isBot ? '🤖' : ''}</div>
-          <span class="cricket-player-score">${p.currentScore}</span>
-          <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: normal;">MPR: ${mpr}</div>
-        </th>
-      `;
-    });
+      return `
+        <th scope="col" class="cricket-head ${isActive ? 'is-active' : ''}" style="--player-accent:${p.color}">
+          <span class="cricket-head-name"><span class="cricket-dot" aria-hidden="true"></span>${this.escapeHtmlText(p.name)}</span>
+          <span class="cricket-head-score">${p.currentScore}</span>
+          <span class="cricket-head-mpr">${mpr} MPR</span>
+        </th>`;
+    };
+    const markCell = (p, idx, num) => {
+      const marks = p.cricketMarks[num] || 0;
+      const isActive = idx === this.engine.currentPlayerIndex;
+      return `<td class="cricket-cell ${marks >= 3 ? 'is-closed' : ''} ${isActive ? 'is-active' : ''}" style="--player-accent:${p.color}" aria-label="${this.escapeHtmlText(p.name)}: ${markWord(marks)}">${this.renderCricketMark(Math.min(marks, 3))}</td>`;
+    };
 
-    html += `
-          </tr>
-        </thead>
-        <tbody>
-    `;
+    let head = '';
+    if (mirrored) {
+      head = headCell(players[0], 0) + '<th scope="col" class="cricket-num-head"><span class="visually-hidden">Zahl</span></th>' + headCell(players[1], 1);
+    } else {
+      head = '<th scope="col" class="cricket-num-head"><span class="visually-hidden">Zahl</span></th>' + players.map(headCell).join('');
+    }
 
-    // Reihen für 20, 19, 18, 17, 16, 15, BULL
-    CRICKET_NUMBERS.forEach(num => {
-      html += `<tr>`;
-      this.engine.players.forEach(p => {
-        const marks = p.cricketMarks[num] || 0;
-        let markSymbol = '·';
-        let markClass = 'cricket-mark-open';
+    const rows = CRICKET_NUMBERS.map((num) => {
+      const allClosed = players.every(p => (p.cricketMarks[num] || 0) >= 3);
+      const label = (num === 25 || num === 'BULL' || num === 'Bull') ? 'Bull' : num;
+      const numCell = `<th scope="row" class="cricket-num">${label}</th>`;
+      const cells = mirrored
+        ? markCell(players[0], 0, num) + numCell + markCell(players[1], 1, num)
+        : numCell + players.map((p, idx) => markCell(p, idx, num)).join('');
+      return `<tr class="${allClosed ? 'is-dead' : ''}">${cells}</tr>`;
+    }).join('');
 
-        if (marks === 1) {
-          markSymbol = '/';
-          markClass = 'cricket-mark-slash';
-        } else if (marks === 2) {
-          markSymbol = 'X';
-          markClass = 'cricket-mark-cross';
-        } else if (marks >= 3) {
-          markSymbol = '⦻';
-          markClass = 'cricket-mark-closed';
-        }
-
-        html += `
-          <td class="cricket-mark-cell ${markClass}">
-            <span style="font-size:0.8rem; color:var(--text-muted); margin-right:6px;">${num}:</span>
-            ${markSymbol}
-          </td>
-        `;
-      });
-      html += `</tr>`;
-    });
-
-    html += `
-        </tbody>
-      </table>
-    `;
-
-    container.innerHTML = html;
+    container.innerHTML = `
+      <table class="cricket-board ${mirrored ? 'is-mirrored' : ''}">
+        <thead><tr>${head}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
   }
 
   renderCurrentTurnSlots() {
@@ -2420,7 +2412,12 @@ class DartsApp {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `app-toast ${extraClass}`;
-    toast.innerHTML = message;
+    toast.setAttribute('role', 'status');
+    // Dekorative Emojis aus Systemmeldungen entfernen (einheitlicher Look, Screenreader-freundlich)
+    toast.innerHTML = String(message)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
     container.appendChild(toast);
     setTimeout(() => {
       toast.classList.add('fade-out');
@@ -3009,7 +3006,8 @@ class DartsApp {
       const camBtn = document.getElementById('btn-toggle-board-cam');
 
       if (camBtn) {
-        camBtn.textContent = localStream ? '📷 Kamera aktiv' : '📷 Board-Kamera';
+        const camLbl = camBtn.querySelector('.btn-text');
+        if (camLbl) camLbl.textContent = localStream ? 'Kamera aktiv' : 'Kamera';
         camBtn.classList.toggle('btn-primary', !!localStream);
       }
 
@@ -3148,7 +3146,9 @@ class DartsApp {
       const active = document.body.classList.toggle('tv-spectator-mode');
       const btnBar = document.getElementById('btn-toggle-tv-arena');
       if (btnBar) {
-        btnBar.textContent = active ? '⌨️ Eingabe zeigen' : '📺 TV-Arena';
+        btnBar.innerHTML = active
+          ? '<svg class="ico" aria-hidden="true"><use href="#i-keyboard"/></svg><span class="btn-text">Eingabe zeigen</span>'
+          : '<svg class="ico" aria-hidden="true"><use href="#i-tv"/></svg><span class="btn-text">TV-Ansicht</span>';
         btnBar.classList.toggle('btn-primary', active);
       }
       this.closeModals();
@@ -3237,20 +3237,22 @@ class DartsApp {
 
         if (titleEl) {
           titleEl.textContent = this.roomSync.roomType === 'REMOTE'
-            ? (this.roomSync.role === 'HOST' ? `📺 TV-SCOREBOARD (${this.roomSync.roomCode})` : `📱 OCHE-REMOTE (${this.roomSync.roomCode})`)
-            : `🌍 ONLINE-DUELL (${this.roomSync.roomCode})`;
+            ? (this.roomSync.role === 'HOST' ? `TV-Scoreboard · ${this.roomSync.roomCode}` : `Fernbedienung · ${this.roomSync.roomCode}`)
+            : `Online-Duell · ${this.roomSync.roomCode}`;
         }
         if (peersEl) {
           peersEl.textContent = this.roomSync.role === 'HOST'
             ? `${peerCount} Gerät${peerCount === 1 ? '' : 'e'} gekoppelt`
-            : (peerCount > 0 ? 'Verbunden ✓' : 'Verbinde …');
+            : (peerCount > 0 ? 'Verbunden' : 'Verbinde …');
         }
         if (tvBtn) {
           tvBtn.hidden = !(this.roomSync.role === 'HOST' && this.roomSync.roomType === 'REMOTE');
         }
         if (muteBtn) {
           muteBtn.hidden = !(this.roomSync.role === 'CLIENT' && this.roomSync.roomType === 'REMOTE');
-          muteBtn.textContent = this.roomSync.remoteMuted ? '🔇 Stumm (Echo-Schutz)' : '🔊 Handy-Ton aktiv';
+          muteBtn.innerHTML = this.roomSync.remoteMuted
+            ? '<svg class="ico" aria-hidden="true"><use href="#i-volume-off"/></svg><span class="btn-text">Stumm</span>'
+            : '<svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg><span class="btn-text">Ton an</span>';
         }
       }
     }
@@ -3269,7 +3271,7 @@ class DartsApp {
     if (codeEl) codeEl.textContent = this.roomSync.roomCode;
     if (urlInput) urlInput.value = shareUrl;
     if (modeLbl) {
-      modeLbl.textContent = this.roomSync.roomType === 'REMOTE' ? 'TV + SMARTPHONE-REMOTE' : 'ONLINE-MULTIPLAYER LOBBY';
+      modeLbl.textContent = this.roomSync.roomType === 'REMOTE' ? 'TV + Handy koppeln' : 'Online-Lobby';
     }
     if (qrBox && shareUrl) {
       try {
@@ -3298,11 +3300,14 @@ class DartsApp {
       const items = (this.roomSync.lobbyPlayers || []).map((lp) => {
         const div = document.createElement('div');
         div.className = 'lobby-player-item';
-        div.style.borderLeftColor = lp.color || '#00f0ff';
+        div.style.setProperty('--player-accent', lp.color || '#c8f560');
         const selfTag = lp.seatId && lp.seatId === this.roomSync.localSeatId ? ' (Du)' : '';
-        const roleTag = lp.isHost ? '👑 Host' : (lp.isBot ? '🤖 KI-Bot' : '🌍 Online');
+        const roleTag = lp.isHost ? 'Host' : (lp.isBot ? 'Bot' : 'Online');
+        const avatar = lp.isBot
+          ? '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>'
+          : (lp.avatar && lp.avatar !== '🎯' ? this.escapeHtmlText(lp.avatar) : this.escapeHtmlText(this.getPlayerInitials(lp.name)));
         div.innerHTML = `
-          <span>${lp.avatar || '🎯'} ${lp.name}${selfTag}</span>
+          <span class="lobby-player-main"><span class="player-avatar" style="background:${lp.color || '#c8f560'}">${avatar}</span><span>${this.escapeHtmlText(lp.name)}${selfTag}</span></span>
           <span class="badge leg-badge">${roleTag}</span>
         `;
         return div;
