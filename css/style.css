@@ -4175,6 +4175,138 @@ dialog.checkout-dialog[open] {
   }
 }
 
+/* Adaptive Kompakt-Stufe für Smartphones mit geringer Viewport-Höhe (z. B. iPhone SE) */
+@media screen and (max-width: 767px) and (max-height: 700px) {
+  .app-header {
+    padding-top: max(4px, env(safe-area-inset-top, 0px));
+    padding-bottom: 4px;
+    gap: 4px;
+  }
+
+  .header-actions .btn {
+    padding: 4px 8px;
+    min-block-size: 34px;
+    min-inline-size: 34px;
+  }
+
+  .main-arena {
+    padding: 4px 8px max(4px, env(safe-area-inset-bottom, 0px));
+    gap: 4px;
+  }
+
+  .checkout-banner,
+  .mode-info-banner {
+    padding: 3px 8px;
+    gap: 4px;
+  }
+
+  .player-card {
+    padding: 5px 8px;
+  }
+
+  .player-card-header {
+    margin-bottom: 1px;
+  }
+
+  .player-big-score {
+    font-size: clamp(1.5rem, 0.85rem + 4.5vw, 2.15rem);
+    margin: 0;
+  }
+
+  .player-stats-mini,
+  .player-last-turn {
+    display: none;
+  }
+
+  .cricket-matrix-wrapper {
+    max-block-size: 28dvh;
+    padding: 4px 6px;
+  }
+
+  .turn-control-bar {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .turn-dart-slot {
+    width: 42px;
+    height: 32px;
+  }
+
+  .mobile-undo-btn,
+  .mode-btn {
+    min-block-size: 32px;
+    padding: 4px 7px;
+  }
+
+  .multiplier-toggle-btn {
+    min-block-size: 32px;
+    padding: 4px;
+    font-size: 0.82rem;
+  }
+
+  .numbers-grid,
+  .numpad-grid {
+    gap: 4px;
+  }
+
+  .segment-num-btn {
+    min-block-size: 0;
+    font-size: clamp(0.88rem, 0.65rem + 1.8vw, 1.15rem);
+  }
+
+  .numpad-btn {
+    min-block-size: 0;
+    font-size: clamp(1rem, 0.8rem + 1.8vw, 1.3rem);
+  }
+
+  .quick-sum-btn {
+    min-block-size: 30px;
+    padding: 4px 2px;
+  }
+
+  body[data-mobile-input="VOICE"] #input-section-voice {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .voice-ptt-button {
+    width: clamp(92px, 19dvh, 132px);
+    height: clamp(92px, 19dvh, 132px);
+  }
+}
+
+/* Sicherheitsnetz für extrem niedrige Viewports (< 540px Höhe) & Smartphone-Querformat */
+@media screen and (max-width: 767px) and (max-height: 540px),
+       screen and (max-width: 920px) and (max-height: 500px) and (orientation: landscape) {
+  body {
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .main-arena {
+    overflow-y: auto;
+    flex: 1 0 auto;
+  }
+
+  .input-interactive-section,
+  body[data-mobile-input] .keypad-col,
+  body[data-mobile-input] #input-section-sum,
+  body[data-mobile-input] #input-section-voice {
+    min-block-size: 220px;
+  }
+
+  body[data-mobile-input="BOARD"] .board-col {
+    min-block-size: 280px;
+  }
+
+  body[data-mobile-input="BOARD"] .dartboard-svg {
+    max-block-size: 65dvh;
+  }
+}
+
 
 
 
