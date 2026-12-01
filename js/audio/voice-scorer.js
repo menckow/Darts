@@ -637,8 +637,12 @@ export class VoiceScorer {
       }
 
       let msg = 'Spracheingabe konnte nicht ausgewertet werden.';
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        msg = 'Mikrofon-Zugriff blockiert – bitte im Browser freigeben.';
+      if (event.error === 'not-allowed') {
+        msg = 'Mikrofon-Zugriff für diese Seite blockiert – bitte links in der Adressleiste (Schloss/Einstellungen) erlauben.';
+      } else if (event.error === 'service-not-allowed') {
+        msg = 'Spracherkennungs-Dienst im Browser/System deaktiviert (auf Mac/iPhone bitte „Diktierfunktion“ aktivieren).';
+      } else if (event.error === 'audio-capture') {
+        msg = 'Kein aktives Mikrofon gefunden oder Mikrofon wird von einer anderen App belegt.';
       } else if (event.error === 'no-speech') {
         msg = 'Keine Stimme erkannt – tippe erneut zum Ansagen.';
       } else if (event.error === 'network') {

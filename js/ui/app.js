@@ -1071,41 +1071,42 @@ class DartsApp {
   }
 
   bindPushToTalkButton(btn) {
-    let pressStartMs = 0;
-    let startedOnDown = false;
+    let holdTimer = null;
+    let holdActive = false;
     let suppressNextClick = false;
 
     btn.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return;
-      pressStartMs = Date.now();
-      if (!this.voiceScorer.isListening) {
-        startedOnDown = this.triggerVoiceCapture();
-        suppressNextClick = true;
-      } else {
-        startedOnDown = false;
-      }
+      if (this.voiceScorer.isListening) return;
+
+      clearTimeout(holdTimer);
+      holdActive = false;
+      // Erst nach 260 ms Halten als Walkie-Talkie (Hold-to-Talk) starten;
+      // normales Antippen läuft über das native 'click'-Event für garantierte Browser-User-Activation (Safari/Chrome Mic-Prompt)!
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        if (!this.voiceScorer.isListening) {
+          holdActive = this.triggerVoiceCapture();
+          if (holdActive) suppressNextClick = true;
+        }
+      }, 260);
     });
 
     const onRelease = () => {
-      if (!pressStartMs) return;
-      const heldMs = Date.now() - pressStartMs;
-      pressStartMs = 0;
-
-      // Hold-to-Talk (>= 280 ms gehalten): beim Loslassen sofort auswerten!
-      if (startedOnDown && heldMs >= 280 && this.voiceScorer.isListening) {
-        this.voiceScorer.stopCapture(true);
-      } else if (!startedOnDown && this.voiceScorer.isListening) {
-        // Zweiter Tipp während Tap-to-Speak aktiv war -> Aufnahme abschließen
-        this.voiceScorer.stopCapture(true);
-        suppressNextClick = true;
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = null;
       }
-      startedOnDown = false;
+      if (holdActive && this.voiceScorer.isListening) {
+        holdActive = false;
+        this.voiceScorer.stopCapture(true);
+      }
     };
 
     btn.addEventListener('pointerup', onRelease);
     btn.addEventListener('pointercancel', onRelease);
 
-    // Tastatur-Aktivierung (Enter / Space auf fokussiertem Button)
+    // Primärer Tap-to-Speak & Tastatur-Pfad (volle User-Activation für Mikrofon-Freigabe-Dialog!)
     btn.addEventListener('click', () => {
       if (suppressNextClick) {
         suppressNextClick = false;
