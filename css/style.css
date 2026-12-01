@@ -1344,33 +1344,15 @@ h1, h2, h3 {
 }
 
 /* ==========================================================================
-   Responsive Adaptations (Tablet, Mobile, Oche TV)
+   Responsive Adaptations (Tablet >= 768px vs. Smartphone < 768px)
    ========================================================================== */
-@media (max-width: 960px) {
+@media (min-width: 768px) and (max-width: 1024px) {
   .input-darts-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 14px;
   }
   .dartboard-wrapper {
-    max-width: 320px;
-  }
-}
-
-@media (max-width: 640px) {
-  .app-header {
-    padding: 8px 14px;
-  }
-  .brand-title {
-    display: none;
-  }
-  .main-arena {
-    padding: 10px;
-  }
-  .player-big-score {
-    font-size: 3.2rem;
-  }
-  .turn-dart-slot {
-    width: 56px;
-    height: 42px;
+    max-width: 340px;
   }
 }
 
@@ -3006,6 +2988,774 @@ body.remote-pad-mode .player-card.active-turn .player-big-score {
   text-align: center;
   pointer-events: none;
 }
+
+/* ==========================================================================
+   SVG Dartboard Zoom-Toolbar & Native Mobile Menu Dialog
+   ========================================================================== */
+.board-zoom-toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.board-zoom-btn {
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.board-zoom-btn.active {
+  background: var(--accent-cyan);
+  color: #000;
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.35);
+}
+
+.board-zoom-hint {
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  margin-bottom: 4px;
+}
+
+.board-zoom-hint[hidden] {
+  display: none !important;
+}
+
+.dartboard-svg.is-zoomed {
+  touch-action: none;
+  cursor: grab;
+  border-radius: 12px;
+  border: 1px solid var(--accent-cyan);
+  background: #05070a;
+}
+
+.dartboard-svg.is-zoomed:active {
+  cursor: grabbing;
+}
+
+/* Desktop Defaults: Verstecke reine Mobile-Steuerelemente ab 768px */
+.mobile-menu-trigger,
+.mobile-undo-group,
+.mobile-mode-btn,
+.btn-label-compact {
+  display: none;
+}
+
+/* Native <dialog> Scroll-Containment & Mobile-Sheet Styling */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(5px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.mobile-sheet-dialog[open] {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 16px 16px max(20px, env(safe-area-inset-bottom, 0px));
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.8);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mobile-sheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.mobile-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mobile-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mobile-nav-item:hover,
+.mobile-nav-item:active {
+  background: var(--bg-card-active);
+  border-color: var(--accent-cyan);
+}
+
+.mobile-nav-item .nav-icon {
+  font-size: 1.45rem;
+  flex-shrink: 0;
+}
+
+.mobile-nav-item .nav-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.mobile-nav-item .nav-text strong {
+  font-size: 0.86rem;
+  line-height: 1.2;
+}
+
+.mobile-nav-item .nav-text small {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+/* ==========================================================================
+   SMARTPHONE "ZERO-SCROLL" LAYOUT & BOTTOM-SHEETS (< 768px)
+   ========================================================================== */
+@media screen and (max-width: 767px) {
+  body {
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+
+  /* 1. Schlanke Top-Leiste ohne Überlauf */
+  .desktop-only-btn,
+  .desktop-mode-btn,
+  .btn-label-full,
+  .brand-title {
+    display: none !important;
+  }
+
+  .mobile-menu-trigger,
+  .mobile-mode-btn,
+  .btn-label-compact {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .mobile-undo-group {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .app-header {
+    padding-top: max(6px, env(safe-area-inset-top, 0px));
+    padding-bottom: 6px;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .brand-wrapper {
+    gap: 6px;
+    min-inline-size: 0;
+    flex: 1;
+  }
+
+  .brand-icon {
+    font-size: 1.3rem;
+  }
+
+  .match-meta {
+    gap: 4px;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .match-meta .badge {
+    font-size: 0.64rem;
+    padding: 3px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .header-actions .btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    min-block-size: 38px;
+    min-inline-size: 38px;
+  }
+
+  /* 2. Zero-Scroll Haupt-Spielfeld */
+  .main-arena {
+    flex: 1;
+    min-block-size: 0;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom, 0px));
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .live-room-bar {
+    padding: 4px 8px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .live-room-meta {
+    font-size: 0.75rem;
+  }
+
+  .reaction-btn {
+    padding: 2px 6px;
+    font-size: 0.9rem;
+    min-block-size: 32px;
+    min-inline-size: 32px;
+  }
+
+  .checkout-banner,
+  .mode-info-banner {
+    padding: 5px 10px;
+    gap: 6px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+
+  .mode-banner-badge,
+  .checkout-label {
+    font-size: 0.78rem;
+  }
+
+  .mode-banner-highlight,
+  .checkout-chip {
+    font-size: 0.85rem;
+    padding: 2px 8px;
+  }
+
+  .attc-track-container {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: flex-start;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+
+  /* 3. Kompaktes Scoreboard: 50/50 bei 2 Spielern, Snap-Slider ab 3 Spielern */
+  .scoreboard-players-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .scoreboard-players-grid:has(> .player-card:only-child) {
+    grid-template-columns: 1fr;
+  }
+
+  .scoreboard-players-grid.multi-player-snap {
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 8px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .scoreboard-players-grid.multi-player-snap::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scoreboard-players-grid.multi-player-snap > .player-card {
+    flex: 0 0 47%;
+    min-inline-size: 148px;
+    scroll-snap-align: center;
+  }
+
+  .player-card {
+    padding: 7px 9px;
+    border-radius: 10px;
+    border-width: 1.5px;
+  }
+
+  .player-card.active-turn {
+    transform: none;
+  }
+
+  .player-card-header {
+    margin-bottom: 2px;
+    gap: 4px;
+  }
+
+  .player-name-wrapper {
+    gap: 5px;
+    min-inline-size: 0;
+  }
+
+  .player-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+  }
+
+  .player-name {
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .player-score-badges .badge,
+  .jdc-shirt-pill,
+  .killer-crown-badge {
+    font-size: 0.6rem !important;
+    padding: 1px 5px !important;
+  }
+
+  /* WCAG 1.4.4 konformes clamp() (Maximalwert <= 2,5x Minimalwert) */
+  .player-big-score {
+    font-size: clamp(1.75rem, 1rem + 5.5vw, 2.65rem);
+    margin: 2px 0;
+    letter-spacing: -1px;
+  }
+
+  .player-stats-mini {
+    padding: 3px 4px;
+    margin-bottom: 3px;
+    gap: 2px;
+    border-radius: 6px;
+  }
+
+  .mini-stat .label {
+    font-size: 0.54rem;
+  }
+
+  .mini-stat .val {
+    font-size: 0.74rem;
+  }
+
+  .player-last-turn {
+    font-size: 0.68rem;
+    min-height: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Killer Karten kompakt auf Mobile */
+  .killer-card-row {
+    gap: 8px;
+    margin: 2px 0 4px;
+  }
+
+  .killer-number-shield {
+    min-inline-size: 46px;
+    min-block-size: 46px;
+    padding: 2px 6px;
+    border-radius: 8px;
+  }
+
+  .killer-number-shield .num-val {
+    font-size: 1.45rem;
+  }
+
+  .killer-lives-row {
+    font-size: 1.05rem;
+    gap: 2px;
+  }
+
+  /* Kompakte Cricket Matrix auf Mobile */
+  .cricket-matrix-wrapper {
+    padding: 6px 8px;
+    border-radius: 10px;
+    flex: 0 1 auto;
+    max-block-size: 33dvh;
+    overflow-y: auto;
+  }
+
+  .cricket-matrix-table th,
+  .cricket-matrix-table td {
+    padding: 3px 5px;
+  }
+
+  .cricket-header-player {
+    font-size: 0.85rem;
+  }
+
+  .cricket-player-score {
+    font-size: 1.25rem;
+    margin-top: 1px;
+  }
+
+  .cricket-mark-cell {
+    font-size: 1.15rem;
+    min-width: 44px;
+  }
+
+  /* 4. Daumennahe Aufnahme- & Modus-Leiste */
+  .turn-control-bar {
+    padding: 5px 8px;
+    gap: 6px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    justify-content: space-between;
+  }
+
+  .turn-slots-label {
+    display: none;
+  }
+
+  .current-turn-indicator {
+    gap: 6px;
+  }
+
+  .current-turn-slots {
+    gap: 4px;
+  }
+
+  .turn-dart-slot {
+    width: 46px;
+    height: 36px;
+    border-width: 1.5px;
+  }
+
+  .turn-dart-slot .dart-num {
+    font-size: 0.82rem;
+  }
+
+  .turn-dart-slot .dart-score,
+  .turn-dart-slot .dart-placeholder {
+    font-size: 0.6rem;
+  }
+
+  .mobile-undo-btn {
+    padding: 4px 8px;
+    min-block-size: 36px;
+    min-inline-size: 36px;
+    font-size: 0.95rem;
+  }
+
+  .mode-btn {
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    min-block-size: 36px;
+  }
+
+  /* 5. Flächenfüllender 3-Wege-Eingabebereich ohne Seiten-Scrollen */
+  .input-interactive-section {
+    flex: 1;
+    min-block-size: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Standard Mobile Tab: TASTEN (KEYPAD) */
+  body:not([data-mobile-input]) #input-section-darts,
+  body[data-mobile-input="KEYPAD"] #input-section-darts {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  body:not([data-mobile-input]) .board-col,
+  body[data-mobile-input="KEYPAD"] .board-col {
+    display: none !important;
+  }
+
+  body:not([data-mobile-input]) .keypad-col,
+  body[data-mobile-input="KEYPAD"] .keypad-col {
+    display: flex !important;
+    flex: 1;
+    min-block-size: 0;
+    gap: 5px;
+  }
+
+  /* Mobile Tab: SVG BOARD */
+  body[data-mobile-input="BOARD"] #input-section-darts {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  body[data-mobile-input="BOARD"] .keypad-col {
+    display: none !important;
+  }
+
+  body[data-mobile-input="BOARD"] .board-col {
+    display: flex !important;
+    flex: 1;
+    min-block-size: 0;
+    width: 100%;
+  }
+
+  body[data-mobile-input="BOARD"] .dartboard-wrapper {
+    max-width: 100%;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 0;
+  }
+
+  body[data-mobile-input="BOARD"] .dartboard-svg {
+    width: auto;
+    height: auto;
+    max-inline-size: 100%;
+    max-block-size: calc(100% - 44px);
+    aspect-ratio: 1;
+  }
+
+  /* Mobile Tab: 3-DART SUMME */
+  body[data-mobile-input="SUM"] #input-section-darts {
+    display: none !important;
+  }
+
+  body[data-mobile-input="SUM"] #input-section-sum {
+    display: flex !important;
+    flex: 1;
+    min-block-size: 0;
+    gap: 6px;
+  }
+
+  /* Elastische Tastengrößen im Keypad & Numpad */
+  .multiplier-bar {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .multiplier-toggle-btn {
+    padding: 8px 4px;
+    font-size: 0.88rem;
+    min-block-size: 40px;
+  }
+
+  .numbers-grid {
+    flex: 1;
+    min-block-size: 0;
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .segment-num-btn {
+    padding: 0 4px;
+    height: 100%;
+    min-block-size: 36px;
+    font-size: clamp(0.95rem, 0.7rem + 2vw, 1.3rem);
+  }
+
+  .sum-display-box {
+    padding: 6px 14px;
+    flex-shrink: 0;
+  }
+
+  .sum-display-label {
+    font-size: 0.75rem;
+  }
+
+  .sum-display-value {
+    font-size: 1.85rem;
+  }
+
+  .quick-scores-row {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .quick-sum-btn {
+    min-width: 0;
+    padding: 6px 2px;
+    font-size: 0.78rem;
+    min-block-size: 36px;
+  }
+
+  .numpad-grid {
+    flex: 1;
+    min-block-size: 0;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .numpad-btn {
+    padding: 0;
+    height: 100%;
+    min-block-size: 38px;
+    font-size: clamp(1.1rem, 0.85rem + 2vw, 1.45rem);
+  }
+
+  /* 6. Modals als randlose Mobile Bottom-Sheets */
+  .app-modal {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .modal-content {
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+  }
+
+  .modal-header {
+    padding: 14px 16px;
+  }
+
+  .modal-body {
+    padding: 16px;
+  }
+
+  .modal-footer {
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+  }
+
+  /* 7. 2-zeilige Spieler-Karten im Match-Setup (kein Quetschen!) */
+  .setup-player-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 8px;
+    padding: 10px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+  }
+
+  .setup-player-row .player-name-input {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .setup-player-row .player-color-input {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .setup-player-row .btn-remove-player {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .setup-player-row .setup-player-select {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .setup-player-row .bot-label {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .setup-player-row .player-bot-avg {
+    grid-column: 2 / -1;
+    grid-row: 3;
+  }
+
+  /* 8. Responsive H2H-, Scolia-, Historie- & Heatmap-Ansichten */
+  .mobile-sheet-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .h2h-selector-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .h2h-selector-bar > div[style*="VS"],
+  .h2h-selector-bar > div:nth-child(2) {
+    margin-top: 0 !important;
+    text-align: center;
+    font-size: 1.1rem !important;
+  }
+
+  .h2h-scoreboard,
+  .scolia-players-compare-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .metric-row {
+    grid-template-columns: 74px 1fr 74px;
+    padding: 10px 8px;
+  }
+
+  .metric-row .metric-label {
+    font-size: 0.78rem;
+  }
+
+  .metric-row .val-a,
+  .metric-row .val-b {
+    font-size: 0.92rem;
+  }
+
+  .history-match-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .history-actions {
+    flex-wrap: wrap;
+  }
+
+  .heatmap-stage-wrapper {
+    padding: 10px;
+  }
+
+  .heatmap-board-container {
+    width: min(100%, 300px);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .camera-pip-widget {
+    width: 184px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
 
 
 

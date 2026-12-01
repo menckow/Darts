@@ -39,6 +39,14 @@ class DartsApp {
     this.sumInputBuffer = '';
     this.multiplierMode = 1; // 1 = Single, 2 = Double, 3 = Triple
 
+    this.mobileInputTab = 'KEYPAD'; // 'KEYPAD' | 'BOARD' | 'SUM'
+    this.mobileLastDartsSubTab = 'KEYPAD';
+    this.mobileBoardAutoLupeInitialized = false;
+    this.lastMobileSnapKey = '';
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.dataset.mobileInput = 'KEYPAD';
+    }
+
     this.remoteCanUndo = false;
     this.remoteCanRedo = false;
     this.lastCopyAnnouncement = '';
@@ -226,7 +234,11 @@ class DartsApp {
         ? '3-Dart Gesamtsumme eingeben (Leertaste)'
         : 'In diesem Segment-Modus ist nur Dart-für-Dart Eingabe verfügbar';
     }
-    if (!allowed && this.engine && this.engine.inputMode === 'SUM') {
+    if (
+      !allowed &&
+      ((this.engine && this.engine.inputMode === 'SUM') ||
+        (typeof document !== 'undefined' && document.body?.dataset?.mobileInput === 'SUM'))
+    ) {
       this.switchInputMode('DARTS');
     }
   }
@@ -533,11 +545,21 @@ class DartsApp {
       btn.addEventListener('click', () => this.setTheme(btn.dataset.theme));
     });
 
-    // Input-Mode Toggle (Dart-für-Dart vs Summe)
+    // Input-Mode Toggle (Desktop: Dart-für-Dart vs Summe | Mobile: Tasten / Board / Summe)
     const toggleDartMode = document.getElementById('btn-mode-darts');
+    const toggleKeypadMode = document.getElementById('btn-mode-keypad');
+    const toggleBoardMode = document.getElementById('btn-mode-board');
     const toggleSumMode = document.getElementById('btn-mode-sum');
-    if (toggleDartMode && toggleSumMode) {
+    if (toggleDartMode) {
       toggleDartMode.addEventListener('click', () => this.switchInputMode('DARTS'));
+    }
+    if (toggleKeypadMode) {
+      toggleKeypadMode.addEventListener('click', () => this.setMobileInputTab('KEYPAD'));
+    }
+    if (toggleBoardMode) {
+      toggleBoardMode.addEventListener('click', () => this.setMobileInputTab('BOARD'));
+    }
+    if (toggleSumMode) {
       toggleSumMode.addEventListener('click', () => this.switchInputMode('SUM'));
     }
 
@@ -573,11 +595,18 @@ class DartsApp {
       });
     });
 
-    // Undo / Redo Buttons
+    // Undo / Redo Buttons (Header + Daumen-Leiste auf Mobile)
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
+    const btnUndoMobile = document.getElementById('btn-undo-mobile');
+    const btnRedoMobile = document.getElementById('btn-redo-mobile');
     if (btnUndo) btnUndo.addEventListener('click', () => this.performUndo());
     if (btnRedo) btnRedo.addEventListener('click', () => this.performRedo());
+    if (btnUndoMobile) btnUndoMobile.addEventListener('click', () => this.performUndo());
+    if (btnRedoMobile) btnRedoMobile.addEventListener('click', () => this.performRedo());
+
+    // Natives Mobile-Hauptmenü (<dialog>)
+    this.initMobileMenuDialog();
 
     // Header Aktionen
     const btnNewMatch = document.getElementById('btn-new-match');
@@ -794,26 +823,142 @@ class DartsApp {
     this.engine.recordDart(segmentCode);
   }
 
+  initMobileMenuDialog() {
+    const triggerBtn = document.getElementById('btn-mobile-menu');
+    const dialog = document.getElementById('mobile-menu-dialog');
+    if (!dialog) return;
+
+    if (triggerBtn) {
+      triggerBtn.addEventListener('click', () => {
+        if (typeof dialog.showModal === 'function' && !dialog.open) {
+          dialog.showModal();
+        }
+      });
+    }
+
+    // Fallback für Browser ohne natives closedby="any" (z. B. älteres Safari):
+    // Nur schließen, wenn sowohl pointerdown als auch pointerup außerhalb der Dialog-Box erfolgen.
+    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+      let pointerDownOutside = false;
+      const isOutside = (event) => {
+        if (event.target !== dialog) return false;
+        const rect = dialog.getBoundingClientRect();
+        return (
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom
+        );
+      };
+      dialog.addEventListener('pointerdown', (event) => {
+        pointerDownOutside = isOutside(event);
+      });
+      dialog.addEventListener('pointerup', (event) => {
+        if (pointerDownOutside && isOutside(event)) {
+          dialog.close('dismiss');
+        }
+        pointerDownOutside = false;
+      });
+    }
+
+    dialog.querySelectorAll('.mobile-nav-item[data-menu-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.menuAction;
+        if (dialog.open) dialog.close(action);
+
+        switch (action) {
+          case 'new-match':
+            this.openModal('modal-setup');
+            break;
+          case 'live-room':
+            this.openLiveRoomModal();
+            break;
+          case 'match-stats':
+            this.openStatsModal();
+            break;
+          case 'h2h-stats':
+            this.closeModals();
+            this.statsDashboard.show();
+            break;
+          case 'profiles':
+            this.closeModals();
+            this.profileManager.show();
+            break;
+          case 'settings':
+            this.openModal('modal-settings');
+            break;
+          default:
+            break;
+        }
+      });
+    });
+  }
+
+  setMobileInputTab(tab) {
+    if (tab === 'SUM') {
+      this.switchInputMode('SUM');
+      return;
+    }
+
+    const subTab = tab === 'BOARD' ? 'BOARD' : 'KEYPAD';
+    this.mobileLastDartsSubTab = subTab;
+    this.mobileInputTab = subTab;
+
+    // Beim ersten Wechsel auf das kleine Smartphone-Dartboard automatisch die 2x Präzisions-Lupe aktivieren
+    if (
+      subTab === 'BOARD' &&
+      !this.mobileBoardAutoLupeInitialized &&
+      typeof window !== 'undefined' &&
+      window.innerWidth < 768 &&
+      this.dartboard
+    ) {
+      this.mobileBoardAutoLupeInitialized = true;
+      if (this.dartboard.zoomMode === 'OFF') {
+        this.dartboard.setZoomMode('LUPE');
+      }
+    }
+
+    this.switchInputMode('DARTS');
+  }
+
   switchInputMode(mode) {
     if (mode === 'SUM' && !this.canUseSumInput()) {
       this.showToast('In diesem Modus ist nur Dart-für-Dart Eingabe möglich.', 'toast-info');
       mode = 'DARTS';
     }
     if (this.engine) this.engine.inputMode = mode;
+
     const dartSection = document.getElementById('input-section-darts');
     const sumSection = document.getElementById('input-section-sum');
     const toggleDartMode = document.getElementById('btn-mode-darts');
+    const toggleKeypadMode = document.getElementById('btn-mode-keypad');
+    const toggleBoardMode = document.getElementById('btn-mode-board');
     const toggleSumMode = document.getElementById('btn-mode-sum');
 
     if (mode === 'DARTS') {
+      const subTab = this.mobileLastDartsSubTab === 'BOARD' ? 'BOARD' : 'KEYPAD';
+      this.mobileInputTab = subTab;
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.dataset.mobileInput = subTab;
+      }
+
       if (dartSection) dartSection.style.display = 'grid';
       if (sumSection) sumSection.style.display = 'none';
       if (toggleDartMode) toggleDartMode.classList.add('active');
+      if (toggleKeypadMode) toggleKeypadMode.classList.toggle('active', subTab === 'KEYPAD');
+      if (toggleBoardMode) toggleBoardMode.classList.toggle('active', subTab === 'BOARD');
       if (toggleSumMode) toggleSumMode.classList.remove('active');
     } else {
+      this.mobileInputTab = 'SUM';
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.dataset.mobileInput = 'SUM';
+      }
+
       if (dartSection) dartSection.style.display = 'none';
       if (sumSection) sumSection.style.display = 'flex';
       if (toggleDartMode) toggleDartMode.classList.remove('active');
+      if (toggleKeypadMode) toggleKeypadMode.classList.remove('active');
+      if (toggleBoardMode) toggleBoardMode.classList.remove('active');
       if (toggleSumMode) toggleSumMode.classList.add('active');
     }
   }
@@ -964,17 +1109,27 @@ class DartsApp {
     // 6. Online Zug-Sperre (Turn-Locking) prüfen
     this.updateTurnLockOverlay();
 
-    // 7. Undo/Redo Buttons Zustand
+    // 7. Undo/Redo Buttons Zustand (Desktop Header + Mobile Turn-Bar)
     const btnUndo = document.getElementById('btn-undo');
     const btnRedo = document.getElementById('btn-redo');
+    const btnUndoMobile = document.getElementById('btn-undo-mobile');
+    const btnRedoMobile = document.getElementById('btn-redo-mobile');
+    let undoDisabled = true;
+    let redoDisabled = true;
+
     if (this.roomSync && this.roomSync.isActive() && this.roomSync.role === 'CLIENT') {
       const allowAct = this.roomSync.roomType === 'REMOTE' || this.roomSync.canLocalAct(this.engine);
-      if (btnUndo) btnUndo.disabled = !(allowAct && this.remoteCanUndo);
-      if (btnRedo) btnRedo.disabled = !(allowAct && this.remoteCanRedo);
+      undoDisabled = !(allowAct && this.remoteCanUndo);
+      redoDisabled = !(allowAct && this.remoteCanRedo);
     } else {
-      if (btnUndo) btnUndo.disabled = (this.engine.historyStack.length === 0);
-      if (btnRedo) btnRedo.disabled = (this.engine.redoStack.length === 0);
+      undoDisabled = (this.engine.historyStack.length === 0);
+      redoDisabled = (this.engine.redoStack.length === 0);
     }
+
+    if (btnUndo) btnUndo.disabled = undoDisabled;
+    if (btnRedo) btnRedo.disabled = redoDisabled;
+    if (btnUndoMobile) btnUndoMobile.disabled = undoDisabled;
+    if (btnRedoMobile) btnRedoMobile.disabled = redoDisabled;
 
     // 8. Falls Host eines aktiven Raums: Zustand sofort an alle Peers übertragen
     if (!skipHostPush && this.roomSync && this.roomSync.role === 'HOST') {
@@ -1331,15 +1486,21 @@ class DartsApp {
   renderPlayerCards() {
     const container = document.getElementById('scoreboard-players');
     if (!container) return;
+
+    const isMultiSnap = this.engine.players.length >= 3;
+    const prevScrollLeft = container.scrollLeft;
+    container.classList.toggle('multi-player-snap', isMultiSnap);
     container.innerHTML = '';
 
     const mode = this.engine.gameMode;
+    let activeCardEl = null;
 
     this.engine.players.forEach((player, idx) => {
       const isActive = (idx === this.engine.currentPlayerIndex);
       const card = document.createElement('div');
       card.className = `player-card ${isActive ? 'active-turn' : ''} ${player.isBot ? 'bot-card' : ''} ${player.isEliminated ? 'eliminated-card' : ''}`;
       card.style.setProperty('--player-accent', player.color);
+      if (isActive) activeCardEl = card;
 
       let scoreDisplay = player.currentScore;
       let statsHtml = '';
@@ -1482,6 +1643,22 @@ class DartsApp {
       `;
       container.appendChild(card);
     });
+
+    // Auf Smartphones (< 768px) bei 3–8 Spielern den aktiven Werfer beim Spielerwechsel sanft in die Mitte scrollen
+    if (isMultiSnap && typeof window !== 'undefined' && window.innerWidth < 768) {
+      container.scrollLeft = prevScrollLeft;
+      const snapKey = `${this.currentMatchId}_${this.engine.currentPlayerIndex}_${this.engine.players.length}`;
+      if (activeCardEl && this.lastMobileSnapKey !== snapKey) {
+        this.lastMobileSnapKey = snapKey;
+        requestAnimationFrame(() => {
+          if (typeof activeCardEl.scrollIntoView === 'function') {
+            activeCardEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          }
+        });
+      }
+    } else {
+      this.lastMobileSnapKey = '';
+    }
   }
 
   renderCricketMatrix() {
@@ -2056,7 +2233,10 @@ class DartsApp {
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
 
-      // Keine Spiel-Eingaben wenn ein Modal geöffnet ist
+      // Keine Spiel-Eingaben wenn ein Modal oder das Mobile-Menü geöffnet ist
+      const mobileDialog = document.getElementById('mobile-menu-dialog');
+      if (mobileDialog && mobileDialog.open) return;
+
       const activeModal = document.querySelector('.app-modal.active');
       if (activeModal) {
         if (e.key === 'Escape') {
@@ -2346,7 +2526,14 @@ class DartsApp {
 
     if (headerBtn) {
       headerBtn.classList.toggle('is-connected', active);
-      headerBtn.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡 Live / Online';
+      const fullSpan = headerBtn.querySelector('.btn-label-full');
+      const compactSpan = headerBtn.querySelector('.btn-label-compact');
+      if (fullSpan && compactSpan) {
+        fullSpan.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡 Live / Online';
+        compactSpan.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡';
+      } else {
+        headerBtn.textContent = active ? `📡 ${this.roomSync.roomCode}` : '📡 Live / Online';
+      }
     }
 
     if (liveBar) {

@@ -1,6 +1,7 @@
 /**
  * Interaktives SVG Dartboard
- * Zeichnet ein millimetergenaues Wettkampf-Dartboard mit Hover- und Klick-Erkennung.
+ * Zeichnet ein millimetergenaues Wettkampf-Dartboard mit Hover-/Klick-Erkennung,
+ * SVG-Target-Glow sowie 2,2x Vektor-Lupe & Sektor-Zoom für Smartphones.
  */
 
 import { BOARD_SEGMENTS } from '../engine/darts-math.js';
@@ -9,7 +10,15 @@ export class DartboardUI {
   constructor(containerId, onThrowCallback) {
     this.container = typeof containerId === 'string' ? document.getElementById(containerId) : containerId;
     this.onThrow = onThrowCallback;
+    this.interactive = typeof onThrowCallback === 'function';
     this.lastDarts = [];
+
+    // Vektor-Zoom Status (viewBox in 500x500 Koordinaten)
+    this.zoomMode = 'OFF'; // 'OFF' | 'LUPE' | 'PIN_20' | 'PIN_19' | 'PIN_BULL'
+    this.isZoomed = false;
+    this.viewBox = { x: 0, y: 0, w: 500, h: 500 };
+    this.didPanDrag = false;
+
     this.render();
   }
 
@@ -26,7 +35,21 @@ export class DartboardUI {
     const rDoubleOuter = 222;
     const rBoard = 245;
 
-    let svg = `<svg viewBox="0 0 ${size} ${size}" class="dartboard-svg" id="dartboard-svg" xmlns="http://www.w3.org/2000/svg">
+    let toolbarHtml = '';
+    if (this.interactive) {
+      toolbarHtml = `
+        <div class="board-zoom-toolbar" role="toolbar" aria-label="Dartboard Zoom-Steuerung">
+          <button type="button" class="board-zoom-btn active" data-zoom="OFF" title="Gesamtes Board (1-Tipp Wurf)">1x</button>
+          <button type="button" class="board-zoom-btn" data-zoom="LUPE" title="2-Tipp Präzisions-Lupe: 1. Tipp zoomt, 2. Tipp wirft">🔍 Lupe</button>
+          <button type="button" class="board-zoom-btn" data-zoom="PIN_20" title="Dauer-Zoom auf Sektor 20 / T20 / D20">20er</button>
+          <button type="button" class="board-zoom-btn" data-zoom="PIN_19" title="Dauer-Zoom auf Sektor 19 / 16 / 7">19·16</button>
+          <button type="button" class="board-zoom-btn" data-zoom="PIN_BULL" title="Dauer-Zoom auf Bullseye">Bull</button>
+        </div>
+        <div class="board-zoom-hint" id="board-zoom-hint" hidden>🔍 Zielbereich antippen zum Vergrößern</div>
+      `;
+    }
+
+    let svg = `${toolbarHtml}<svg viewBox="0 0 ${size} ${size}" class="dartboard-svg" id="${this.interactive ? 'dartboard-svg' : 'heatmap-dartboard-svg'}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <radialGradient id="board-rim-grad" cx="50%" cy="50%" r="50%">
           <stop offset="85%" stop-color="#0f1115" />
@@ -52,8 +75,7 @@ export class DartboardUI {
       const angleEnd = angleStart + segmentAngle;
       const midAngle = (angleStart + angleEnd) / 2;
 
-      // Farben (PDC Standard: Schwarz/Weiß, Rot/Grün)
-      const isRedGreen = (i % 2 === 0); // 20 ist Rot
+      const isRedGreen = (i % 2 === 0);
       const colorSingle = isRedGreen ? 'segment-single-black' : 'segment-single-cream';
       const colorDouble = isRedGreen ? 'segment-double-red' : 'segment-double-green';
       const colorTriple = isRedGreen ? 'segment-triple-red' : 'segment-triple-green';
@@ -94,7 +116,9 @@ export class DartboardUI {
     svg += `</svg>`;
 
     this.container.innerHTML = svg;
-    this.bindEvents();
+    if (this.interactive) {
+      this.bindEvents();
+    }
   }
 
   createArcPath(cx, cy, rIn, rOut, startAngle, endAngle, className, segmentCode, title) {
@@ -115,37 +139,180 @@ export class DartboardUI {
     return `<path d="${d}" class="${className}" data-segment="${segmentCode}" title="${title}"><title>${title}</title></path>`;
   }
 
+  applyViewBox(x, y, w, h) {
+    const clampedW = Math.min(500, Math.max(160, w));
+    const clampedH = Math.min(500, Math.max(160, h));
+    const clampedX = Math.max(0, Math.min(500 - clampedW, x));
+    const clampedY = Math.max(0, Math.min(500 - clampedH, y));
+
+    this.viewBox = { x: clampedX, y: clampedY, w: clampedW, h: clampedH };
+    const svgEl = this.container?.querySelector('svg');
+    if (svgEl) {
+      svgEl.setAttribute('viewBox', `${clampedX.toFixed(1)} ${clampedY.toFixed(1)} ${clampedW.toFixed(1)} ${clampedH.toFixed(1)}`);
+      svgEl.classList.toggle('is-zoomed', clampedW < 500);
+    }
+  }
+
+  setZoomMode(mode) {
+    this.zoomMode = mode || 'OFF';
+    const hintEl = this.container?.querySelector('#board-zoom-hint');
+
+    this.container?.querySelectorAll('.board-zoom-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.zoom === this.zoomMode);
+    });
+
+    if (this.zoomMode === 'OFF') {
+      this.isZoomed = false;
+      this.applyViewBox(0, 0, 500, 500);
+      if (hintEl) hintEl.hidden = true;
+    } else if (this.zoomMode === 'LUPE') {
+      this.isZoomed = false;
+      this.applyViewBox(0, 0, 500, 500);
+      if (hintEl) {
+        hintEl.textContent = '🔍 1. Tipp zoomt rein • 2. Tipp wirft';
+        hintEl.hidden = false;
+      }
+    } else if (this.zoomMode === 'PIN_20') {
+      this.isZoomed = true;
+      this.applyViewBox(138, 2, 224, 224);
+      if (hintEl) {
+        hintEl.textContent = '📌 Sektor 20 vergrößert (Ziehen zum Verschieben)';
+        hintEl.hidden = false;
+      }
+    } else if (this.zoomMode === 'PIN_19') {
+      this.isZoomed = true;
+      this.applyViewBox(112, 274, 224, 224);
+      if (hintEl) {
+        hintEl.textContent = '📌 Sektor 19 / 16 vergrößert (Ziehen zum Verschieben)';
+        hintEl.hidden = false;
+      }
+    } else if (this.zoomMode === 'PIN_BULL') {
+      this.isZoomed = true;
+      this.applyViewBox(155, 155, 190, 190);
+      if (hintEl) {
+        hintEl.textContent = '📌 Bullseye vergrößert (Ziehen zum Verschieben)';
+        hintEl.hidden = false;
+      }
+    }
+  }
+
+  clientToBoardCoords(clientX, clientY) {
+    const svgEl = this.container?.querySelector('svg');
+    if (!svgEl) return null;
+    const rect = svgEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    const sx = this.viewBox.x + ((clientX - rect.left) / rect.width) * this.viewBox.w;
+    const sy = this.viewBox.y + ((clientY - rect.top) / rect.height) * this.viewBox.h;
+
+    return {
+      svgX: sx,
+      svgY: sy,
+      x: ((sx - 250) / 222) * 170,
+      y: ((sy - 250) / 222) * 170
+    };
+  }
+
   bindEvents() {
-    const segments = this.container.querySelectorAll('.board-segment, .segment-miss');
     const svgEl = this.container.querySelector('svg');
+    const hintEl = this.container.querySelector('#board-zoom-hint');
+
+    // Zoom-Toolbar Buttons
+    this.container.querySelectorAll('.board-zoom-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.setZoomMode(btn.dataset.zoom);
+      });
+    });
+
+    // Pan-Unterstützung bei aktivem Zoom
+    if (svgEl) {
+      let panPointerId = null;
+      let startClientX = 0;
+      let startClientY = 0;
+      let startVx = 0;
+      let startVy = 0;
+
+      svgEl.addEventListener('pointerdown', (e) => {
+        this.didPanDrag = false;
+        if (!this.isZoomed || e.button !== 0) return;
+        panPointerId = e.pointerId;
+        startClientX = e.clientX;
+        startClientY = e.clientY;
+        startVx = this.viewBox.x;
+        startVy = this.viewBox.y;
+      });
+
+      svgEl.addEventListener('pointermove', (e) => {
+        if (!this.isZoomed || panPointerId !== e.pointerId) return;
+        const dxPx = e.clientX - startClientX;
+        const dyPx = e.clientY - startClientY;
+        if (Math.hypot(dxPx, dyPx) > 7) {
+          this.didPanDrag = true;
+          const rect = svgEl.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const dxSvg = (dxPx / rect.width) * this.viewBox.w;
+            const dySvg = (dyPx / rect.height) * this.viewBox.h;
+            this.applyViewBox(startVx - dxSvg, startVy - dySvg, this.viewBox.w, this.viewBox.h);
+          }
+        }
+      });
+
+      const endPan = (e) => {
+        if (panPointerId === e.pointerId) {
+          panPointerId = null;
+        }
+      };
+      svgEl.addEventListener('pointerup', endPan);
+      svgEl.addEventListener('pointercancel', endPan);
+    }
+
+    // Segment Klick / Wurf-Logik (inkl. 2-Tap Lupe)
+    const segments = this.container.querySelectorAll('.board-segment, .segment-miss');
     segments.forEach(seg => {
       seg.addEventListener('click', (e) => {
         e.stopPropagation();
-        const code = seg.getAttribute('data-segment');
-        let coords = null;
-        if (svgEl) {
-          const rect = svgEl.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0) {
-            // Coordinate relative to center (scale factor based on 500x500 viewBox)
-            const sx = ((e.clientX - rect.left) / rect.width) * 500 - 250;
-            const sy = ((e.clientY - rect.top) / rect.height) * 500 - 250;
-            // Map 222 (double outer) to 170mm
-            coords = {
-              x: (sx / 222) * 170,
-              y: (sy / 222) * 170
-            };
-          }
+        if (this.didPanDrag) {
+          this.didPanDrag = false;
+          return;
         }
+
+        const mapped = this.clientToBoardCoords(e.clientX, e.clientY);
+
+        // Im 2-Tap-Lupenmodus: 1. Tipp zoomt 2,2x auf die angetippte Stelle!
+        if (this.zoomMode === 'LUPE' && !this.isZoomed && mapped) {
+          const zoomSpan = 220;
+          this.isZoomed = true;
+          this.applyViewBox(mapped.svgX - zoomSpan / 2, mapped.svgY - zoomSpan / 2, zoomSpan, zoomSpan);
+          if (hintEl) {
+            hintEl.textContent = '🎯 Jetzt exaktes Zielfeld antippen (Ziehen verschiebt)';
+            hintEl.hidden = false;
+          }
+          return;
+        }
+
+        const code = seg.getAttribute('data-segment');
+        const coords = mapped ? { x: mapped.x, y: mapped.y } : null;
+
         if (this.onThrow && code) {
           this.onThrow(code, coords);
+        }
+
+        // Nach dem Wurf im 2-Tap-Lupenmodus automatisch zurück auf Vollansicht für nächsten Pfeil
+        if (this.zoomMode === 'LUPE' && this.isZoomed) {
+          this.isZoomed = false;
+          this.applyViewBox(0, 0, 500, 500);
+          if (hintEl) {
+            hintEl.textContent = '🔍 1. Tipp zoomt rein • 2. Tipp wirft';
+          }
         }
       });
     });
   }
 
   clearMarkers() {
-    const layer = this.container.querySelector('#dart-markers-layer');
-    if (layer) layer.innerHTML = '';
+    const layer = this.container?.querySelector('#dart-markers-layer');
+    if (layer) layer.replaceChildren();
   }
 
   clearTargetHighlights() {
@@ -182,7 +349,6 @@ export class DartboardUI {
       }
     });
 
-    // Drahtzahlen nur hervorheben, wenn weniger als 10 Zahlen markiert sind (verhindert Überladung bei Any-Double/Triple)
     if (highlightedNumbers.size > 0 && highlightedNumbers.size <= 8) {
       highlightedNumbers.forEach(numStr => {
         const numEl = this.container.querySelector(`[data-board-num="${numStr}"]`);
@@ -192,10 +358,9 @@ export class DartboardUI {
   }
 
   addDartMarker(segmentCode, dartIndex) {
-    const layer = this.container.querySelector('#dart-markers-layer');
+    const layer = this.container?.querySelector('#dart-markers-layer');
     if (!layer) return;
 
-    // Finde das SVG-Element des Segments, um den Mittelpunkt zu ermitteln
     const segEl = this.container.querySelector(`[data-segment="${segmentCode}"]`);
     if (!segEl) return;
 

@@ -41,29 +41,34 @@
     </div>
 
     <div class="header-actions">
-      <button class="btn" id="btn-undo" title="Letzten Wurf zurücknehmen (Ctrl+Z)" disabled>
+      <button class="btn desktop-only-btn" id="btn-undo" title="Letzten Wurf zurücknehmen (Ctrl+Z)" disabled>
         ↩ Rückgängig
       </button>
-      <button class="btn" id="btn-redo" title="Wurf wiederholen (Ctrl+Y)" disabled>
+      <button class="btn desktop-only-btn" id="btn-redo" title="Wurf wiederholen (Ctrl+Y)" disabled>
         ↪ Wiederholen
       </button>
-      <button class="btn" id="btn-profiles" title="Spielerprofile verwalten">
+      <button class="btn desktop-only-btn" id="btn-profiles" title="Spielerprofile verwalten">
         👤 Profile
       </button>
-      <button class="btn" id="btn-stats" title="Laufende Match-Statistiken anzeigen">
+      <button class="btn desktop-only-btn" id="btn-stats" title="Laufende Match-Statistiken anzeigen">
         📈 Match-Stats
       </button>
-      <button class="btn" id="btn-stats-h2h" title="Head-to-Head, Heatmap & Langzeit-Statistiken">
+      <button class="btn desktop-only-btn" id="btn-stats-h2h" title="Head-to-Head, Heatmap & Langzeit-Statistiken">
         📊 Statistiken & H2H
       </button>
       <button class="btn btn-live-room" id="btn-live-room" title="TV-Fernbedienung koppeln oder Online-Duell starten">
-        📡 Live / Online
+        <span class="btn-label-full">📡 Live / Online</span>
+        <span class="btn-label-compact" aria-hidden="true">📡</span>
       </button>
       <button class="btn btn-primary" id="btn-new-match" title="Neues Spiel konfigurieren">
-        🎯 Neues Match
+        <span class="btn-label-full">🎯 Neues Match</span>
+        <span class="btn-label-compact" aria-hidden="true">🎯 Neu</span>
       </button>
-      <button class="btn" id="btn-settings" title="Einstellungen & Themes" aria-label="Einstellungen und Themes">
+      <button class="btn desktop-only-btn" id="btn-settings" title="Einstellungen & Themes" aria-label="Einstellungen und Themes">
         <span aria-hidden="true">⚙️</span>
+      </button>
+      <button type="button" class="btn mobile-menu-trigger" id="btn-mobile-menu" aria-label="Hauptmenü öffnen">
+        <span aria-hidden="true">☰</span>
       </button>
     </div>
   </header>
@@ -142,7 +147,7 @@
       <!-- Wird dynamisch von app.js generiert -->
     </section>
 
-    <!-- Aufnahme-Leiste (Aktuelle 3 Darts + Modus-Umschalter) -->
+    <!-- Aufnahme-Leiste (Aktuelle 3 Darts + Daumen-Undo + Modus-Umschalter) -->
     <section class="turn-control-bar">
       <div class="current-turn-indicator">
         <span class="turn-slots-label">Aufnahme:</span>
@@ -151,12 +156,21 @@
           <div class="turn-dart-slot empty"><span class="dart-placeholder">Dart 2</span></div>
           <div class="turn-dart-slot empty"><span class="dart-placeholder">Dart 3</span></div>
         </div>
+        <div class="mobile-undo-group">
+          <button type="button" class="btn btn-sm mobile-undo-btn" id="btn-undo-mobile" aria-label="Letzten Wurf zurücknehmen" title="Rückgängig" disabled>↩</button>
+          <button type="button" class="btn btn-sm mobile-undo-btn" id="btn-redo-mobile" aria-label="Wurf wiederherstellen" title="Wiederholen" disabled>↪</button>
+        </div>
       </div>
 
       <div class="turn-actions">
-        <div class="mode-toggle-group">
-          <button class="mode-btn active" id="btn-mode-darts">🎯 Dart-für-Dart</button>
-          <button class="mode-btn" id="btn-mode-sum">🔢 3-Dart Summe</button>
+        <div class="mode-toggle-group" role="tablist" aria-label="Eingabemethode">
+          <button type="button" class="mode-btn desktop-mode-btn active" id="btn-mode-darts">🎯 Dart-für-Dart</button>
+          <button type="button" class="mode-btn mobile-mode-btn active" id="btn-mode-keypad">🎛️ Tasten</button>
+          <button type="button" class="mode-btn mobile-mode-btn" id="btn-mode-board">🎯 Board</button>
+          <button type="button" class="mode-btn" id="btn-mode-sum">
+            <span class="btn-label-full">🔢 3-Dart Summe</span>
+            <span class="btn-label-compact">🔢 Summe</span>
+          </button>
         </div>
       </div>
     </section>
@@ -1094,6 +1108,42 @@
     </div>
   </aside>
   <div class="visually-hidden" id="pip-drag-live-region" aria-live="polite"></div>
+
+  <!-- Natives Mobile-Hauptmenü Bottom-Sheet (<dialog>) -->
+  <dialog id="mobile-menu-dialog" class="mobile-sheet-dialog" closedby="any" aria-labelledby="mobile-menu-title">
+    <div class="mobile-sheet-header">
+      <h1 id="mobile-menu-title" class="modal-title">🎯 Darts Master</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="modal-close-btn" aria-label="Menü schließen" autofocus>&times;</button>
+      </form>
+    </div>
+    <div class="mobile-sheet-grid">
+      <button type="button" class="mobile-nav-item" data-menu-action="new-match">
+        <span class="nav-icon" aria-hidden="true">🎯</span>
+        <span class="nav-text"><strong>Neues Match</strong><small>Alle 11 Spiel- &amp; Trainingsmodi</small></span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-menu-action="live-room">
+        <span class="nav-icon" aria-hidden="true">📡</span>
+        <span class="nav-text"><strong>Live-Raum &amp; Online</strong><small>TV-Remote, QR-Code &amp; Online-Duell</small></span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-menu-action="match-stats">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span class="nav-text"><strong>Aktuelle Match-Stats</strong><small>Scolia-Auswertung &amp; Runden-Scorecard</small></span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-menu-action="h2h-stats">
+        <span class="nav-icon" aria-hidden="true">📊</span>
+        <span class="nav-text"><strong>Statistiken, H2H &amp; Heatmap</strong><small>Langzeit-Bilanz, Streuwolke &amp; Export</small></span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-menu-action="profiles">
+        <span class="nav-icon" aria-hidden="true">👤</span>
+        <span class="nav-text"><strong>Spieler-Profile</strong><small>Avatare, Lieblingsdoppel &amp; Chimes</small></span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-menu-action="settings">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span class="nav-text"><strong>Design, Audio &amp; App</strong><small>Themes, Caller-Stimme &amp; PWA-Install</small></span>
+      </button>
+    </div>
+  </dialog>
 
   <!-- 180 Fullscreen Celebration Overlay -->
   <div class="overlay-180" id="overlay-180">
