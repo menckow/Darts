@@ -8,13 +8,67 @@
 const ROOM_ID_PREFIX = 'dartsmaster-v2-';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+import { TURN_CREDENTIALS_URL, STATIC_TURN_SERVERS } from './turn-config.js';
+
+const STUN_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' }
+];
+
 const ICE_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' }
-  ]
+  iceServers: [...STUN_SERVERS, ...STATIC_TURN_SERVERS]
 };
+
+// Wie lange ein Beitritt insgesamt dauern darf (Signalisierung + direkte Verbindung)
+const JOIN_TIMEOUT_MS = 20000;
+
+// PeerJS-Fehlertypen, die bedeuten: Signalisierungs-Server nicht erreichbar
+const SIGNALING_ERROR_TYPES = new Set(['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected']);
+
+let turnCredentialsPromise = null;
+
+/**
+ * Optionale TURN-Relays (z. B. Open Relay von Metered) nachladen.
+ * Ohne TURN scheitern Verbindungen zwischen verschiedenen Netzen (Mobilfunk ↔ WLAN,
+ * Firmen-/Hotel-WLAN, Carrier-NAT) häufig, weil keine direkte Verbindung möglich ist.
+ */
+async function resolveIceConfig() {
+  if (!TURN_CREDENTIALS_URL) return ICE_CONFIG;
+  if (!turnCredentialsPromise) {
+    turnCredentialsPromise = (async () => {
+      try {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+        const res = await fetch(TURN_CREDENTIALS_URL, controller ? { signal: controller.signal } : undefined);
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const servers = await res.json();
+        return Array.isArray(servers) ? servers : [];
+      } catch (err) {
+        console.warn('TURN-Zugangsdaten konnten nicht geladen werden – nur STUN aktiv:', err);
+        turnCredentialsPromise = null; // beim nächsten Versuch erneut probieren
+        return [];
+      }
+    })();
+  }
+  const turnServers = await turnCredentialsPromise;
+  return { iceServers: [...ICE_CONFIG.iceServers, ...turnServers] };
+}
+
+function describePeerError(err, roomCode) {
+  const type = err?.type || '';
+  if (type === 'peer-unavailable') {
+    return `Raum „${roomCode}“ nicht gefunden. Prüfe den Code – und dass die App beim Gastgeber geöffnet und im Vordergrund ist.`;
+  }
+  if (SIGNALING_ERROR_TYPES.has(type)) {
+    return 'Der Verbindungs-Server ist gerade nicht erreichbar. Bitte Internetverbindung prüfen und es gleich noch einmal versuchen.';
+  }
+  if (type === 'browser-incompatible') {
+    return 'Dieser Browser unterstützt keine WebRTC-Verbindungen. Bitte einen aktuellen Browser verwenden.';
+  }
+  return `Verbindungsfehler: ${err?.message || type || 'Unbekannt'}`;
+}
 
 export class RoomSyncManager {
   constructor(app) {
@@ -174,11 +228,12 @@ export class RoomSyncManager {
     }
 
     const peerId = RoomSyncManager.buildPeerIdForRoom(this.roomCode);
+    const iceConfig = await resolveIceConfig();
 
     return new Promise((resolve, reject) => {
       let settled = false;
       try {
-        this.peer = new PeerClass(peerId, { config: ICE_CONFIG });
+        this.peer = new PeerClass(peerId, { config: iceConfig });
       } catch (err) {
         reject(new Error(`WebRTC-Initialisierung fehlgeschlagen: ${err.message}`, { cause: err }));
         return;
@@ -213,7 +268,7 @@ export class RoomSyncManager {
         }
         if (!settled) {
           settled = true;
-          reject(err);
+          reject(new Error(describePeerError(err, this.roomCode), { cause: err }));
           return;
         }
         console.warn('PeerJS Host Warnung:', err);
@@ -300,35 +355,62 @@ export class RoomSyncManager {
       return { roomCode: this.roomCode, localBroadcastOnly: true };
     }
 
-    return this.connectClientToHostPeer();
+    try {
+      return await this.connectClientToHostPeer();
+    } catch (err) {
+      // Fehlgeschlagenen Beitritt vollständig aufräumen – sonst bleibt die App im
+      // Zustand „verbunden“ hängen und versucht im Hintergrund endlos neu zu verbinden.
+      this.leaveRoom(true);
+      throw err;
+    }
   }
 
-  connectClientToHostPeer() {
+  async connectClientToHostPeer() {
     const PeerClass = window.Peer;
     const hostPeerId = RoomSyncManager.buildPeerIdForRoom(this.roomCode);
+    const iceConfig = await resolveIceConfig();
 
     return new Promise((resolve, reject) => {
       let settled = false;
+      let signalingOpen = false;
+      const fail = (message, cause) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        reject(new Error(message, cause ? { cause } : undefined));
+      };
+      const natMessage = 'Direkte Verbindung zum Gastgeber nicht möglich – vermutlich blockiert das Netzwerk (Mobilfunk, Firmen- oder Hotel-WLAN). Probiert es im selben WLAN oder richtet einen TURN-Server ein (siehe README).';
       const timeoutId = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          reject(new Error('Zeitüberschreitung beim Verbinden – prüfe den Raum-Code.'));
-        }
-      }, 12000);
+        fail(signalingOpen
+          ? natMessage
+          : 'Der Verbindungs-Server antwortet nicht. Bitte Internetverbindung prüfen und erneut versuchen.');
+      }, JOIN_TIMEOUT_MS);
 
       try {
-        this.peer = new PeerClass({ config: ICE_CONFIG });
+        this.peer = new PeerClass({ config: iceConfig });
       } catch (err) {
-        clearTimeout(timeoutId);
-        reject(new Error(`WebRTC Fehler: ${err.message}`, { cause: err }));
+        fail(`WebRTC-Fehler: ${err.message}`, err);
         return;
       }
 
       this.peer.on('open', () => {
+        signalingOpen = true;
         const conn = this.peer.connect(hostPeerId, { reliable: true });
         this.hostConn = conn;
 
+        // ICE-Fehler früh erkennen statt erst nach dem Timeout
+        const watchIce = () => {
+          const pc = conn.peerConnection;
+          if (!pc) return false;
+          pc.addEventListener('iceconnectionstatechange', () => {
+            if (!settled && pc.iceConnectionState === 'failed') fail(natMessage);
+          });
+          return true;
+        };
+        if (!watchIce()) setTimeout(watchIce, 0);
+
         conn.on('open', () => {
+          if (settled) return;
           clearTimeout(timeoutId);
           settled = true;
 
@@ -359,6 +441,10 @@ export class RoomSyncManager {
 
         conn.on('error', (err) => {
           console.warn('Verbindungsfehler zum Host:', err);
+          if (!settled) {
+            fail(err?.type === 'negotiation-failed' ? natMessage : describePeerError(err, this.roomCode), err);
+            return;
+          }
           this.notifyState();
         });
       });
@@ -368,13 +454,8 @@ export class RoomSyncManager {
       });
 
       this.peer.on('error', (err) => {
-        clearTimeout(timeoutId);
         if (!settled) {
-          settled = true;
-          const hint = err?.type === 'peer-unavailable'
-            ? `Raum "${this.roomCode}" wurde nicht gefunden oder ist geschlossen.`
-            : `Verbindungsfehler: ${err?.message || err?.type || 'Unbekannt'}`;
-          reject(new Error(hint, { cause: err }));
+          fail(describePeerError(err, this.roomCode), err);
           return;
         }
         if (!this.isManualLeave) {
