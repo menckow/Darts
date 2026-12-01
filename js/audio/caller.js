@@ -9,6 +9,9 @@ export class CallerEngine {
     this.audioCtx = null;
     this.soundEnabled = true;
     this.speechEnabled = true;
+    this.autoAnnounceCheckout = typeof window !== 'undefined' && window.localStorage
+      ? window.localStorage.getItem('darts_announce_checkout') !== 'false'
+      : true;
     this.voiceVolume = 1.0;
     this.sfxVolume = 0.8;
     this.selectedVoice = null;
@@ -44,7 +47,7 @@ export class CallerEngine {
   }
 
   initVoices() {
-    if ('speechSynthesis' in window) {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const updateVoices = () => {
         const voices = window.speechSynthesis.getVoices();
         // Bevorzuge britische oder englische Stimme (PDC Caller Style)
@@ -385,13 +388,74 @@ export class CallerEngine {
     }
   }
 
+  formatRouteForSpeech(routeArray = []) {
+    if (!Array.isArray(routeArray) || routeArray.length === 0) return '';
+    return routeArray
+      .filter((seg) => seg && seg !== '...')
+      .map((seg) => {
+        const u = String(seg).toUpperCase();
+        if (u === 'BULL' || u === 'D25') return 'Bullseye';
+        if (u === '25' || u === 'S25') return '25';
+        if (u.startsWith('T')) return `Triple ${u.slice(1)}`;
+        if (u.startsWith('D')) return `Double ${u.slice(1)}`;
+        if (u.startsWith('S')) return `Single ${u.slice(1)}`;
+        return u;
+      })
+      .join(', ');
+  }
+
+  announceCheckoutAdvice(remainingScore, routeArray = [], forceSpeak = false, appendQueue = true) {
+    if (!forceSpeak && !this.autoAnnounceCheckout) return;
+    if (remainingScore > 170 || remainingScore <= 1) {
+      if (forceSpeak) {
+        this.speak(`${remainingScore} remaining`);
+      }
+      return;
+    }
+    const routeSpoken = this.formatRouteForSpeech(routeArray);
+    const msg = routeSpoken
+      ? `You require ${remainingScore}. ${routeSpoken}`
+      : `You require ${remainingScore}`;
+    this.speak(msg, 1.02, 1.0, appendQueue);
+  }
+
+  stopSpeaking() {
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {}
+  }
+
+  playMicStartTone() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioResumed();
+    this.playTone(660, 'sine', 0.07, this.sfxVolume * 0.45);
+    setTimeout(() => this.playTone(880, 'sine', 0.09, this.sfxVolume * 0.5), 55);
+  }
+
+  playMicSuccessTone() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioResumed();
+    this.playTone(987.77, 'sine', 0.08, this.sfxVolume * 0.45);
+    setTimeout(() => this.playTone(1318.51, 'sine', 0.12, this.sfxVolume * 0.5), 60);
+  }
+
+  playMicErrorTone() {
+    if (!this.soundEnabled) return;
+    this.ensureAudioResumed();
+    this.playTone(240, 'triangle', 0.14, this.sfxVolume * 0.5);
+  }
+
   /**
    * Sprachausgabe über Web Speech API
    */
-  speak(text, rate = 1.05, pitch = 1.0) {
-    if (!this.speechEnabled || !('speechSynthesis' in window)) return;
+  speak(text, rate = 1.05, pitch = 1.0, appendQueue = false) {
+    if (!this.speechEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
-      window.speechSynthesis.cancel(); // Vorherige Ansage stoppen
+      if (!appendQueue) {
+        window.speechSynthesis.cancel(); // Vorherige Ansage stoppen
+      }
       const utterance = new SpeechSynthesisUtterance(text);
       if (this.selectedVoice) {
         utterance.voice = this.selectedVoice;

@@ -12,11 +12,14 @@ import { KillerEngine, HalveItEngine, JdcChallengeEngine } from '../engine/party
 import { CallerEngine } from '../audio/caller.js';
 import { DartboardUI } from './dartboard.js';
 import {
+  BOGEY_NUMBERS,
+  CHECKOUT_GUIDE,
   getCheckoutRecommendation,
   getTrainingCheckoutAdvice,
   getJdcShirtRank,
   parseSegment
 } from '../engine/darts-math.js';
+import { VoiceScorer, parseVoiceUtterance } from '../audio/voice-scorer.js';
 import { db } from '../storage/db.js';
 import { ProfileManager } from './profile-manager.js';
 import { StatsDashboard } from './stats-dashboard.js';
@@ -39,13 +42,26 @@ class DartsApp {
     this.sumInputBuffer = '';
     this.multiplierMode = 1; // 1 = Single, 2 = Double, 3 = Triple
 
-    this.mobileInputTab = 'KEYPAD'; // 'KEYPAD' | 'BOARD' | 'SUM'
+    this.mobileInputTab = 'KEYPAD'; // 'KEYPAD' | 'BOARD' | 'SUM' | 'VOICE'
     this.mobileLastDartsSubTab = 'KEYPAD';
+    this.uiInputTab = 'DARTS'; // 'DARTS' | 'SUM' | 'VOICE'
     this.mobileBoardAutoLupeInitialized = false;
     this.lastMobileSnapKey = '';
+    this.pendingCheckoutResolve = null;
+    this.pendingCheckoutBounds = { min: 1, max: 3 };
     if (typeof document !== 'undefined' && document.body) {
       document.body.dataset.mobileInput = 'KEYPAD';
     }
+
+    this.voiceScorer = new VoiceScorer({
+      onBeforeStart: () => {
+        this.caller.stopSpeaking();
+        this.caller.playMicStartTone();
+      },
+      onStateChange: (state, detail) => this.handleVoiceStateChange(state, detail),
+      onTranscript: (text, isFinal) => this.handleVoiceTranscript(text, isFinal),
+      onResult: (finalText) => this.handleVoiceResult(finalText)
+    });
 
     this.remoteCanUndo = false;
     this.remoteCanRedo = false;
@@ -236,10 +252,13 @@ class DartsApp {
     }
     if (
       !allowed &&
+      this.uiInputTab !== 'VOICE' &&
       ((this.engine && this.engine.inputMode === 'SUM') ||
         (typeof document !== 'undefined' && document.body?.dataset?.mobileInput === 'SUM'))
     ) {
       this.switchInputMode('DARTS');
+    } else if (!allowed && this.uiInputTab === 'VOICE' && this.engine) {
+      this.engine.inputMode = 'DARTS';
     }
   }
 
@@ -287,6 +306,9 @@ class DartsApp {
       }
       if (this.roomSync && this.roomSync.role === 'HOST') {
         this.roomSync.broadcastLiveEvent('TURN_END', { turnSum, bust, checkout });
+      }
+      if (!checkout) {
+        setTimeout(() => this.announceIncomingFinishIfApplicable(false), 450);
       }
     };
 
@@ -523,8 +545,10 @@ class DartsApp {
       this.dartboard.clearTargetHighlights();
     }
 
-    // Eingabemodus validieren (Segment-Modi erzwingen DARTS)
-    if (!this.canUseSumInput()) {
+    // Eingabemodus validieren (Segment-Modi erzwingen DARTS, außer Voice-Tab ist aktiv)
+    if (this.uiInputTab === 'VOICE') {
+      this.switchInputMode('VOICE');
+    } else if (!this.canUseSumInput()) {
       this.switchInputMode('DARTS');
     } else {
       this.switchInputMode(this.engine.inputMode || 'DARTS');
@@ -545,11 +569,12 @@ class DartsApp {
       btn.addEventListener('click', () => this.setTheme(btn.dataset.theme));
     });
 
-    // Input-Mode Toggle (Desktop: Dart-für-Dart vs Summe | Mobile: Tasten / Board / Summe)
+    // Input-Mode Toggle (Desktop: Dart-für-Dart / Summe / Sprache | Mobile: Tasten / Board / Summe / Sprache)
     const toggleDartMode = document.getElementById('btn-mode-darts');
     const toggleKeypadMode = document.getElementById('btn-mode-keypad');
     const toggleBoardMode = document.getElementById('btn-mode-board');
     const toggleSumMode = document.getElementById('btn-mode-sum');
+    const toggleVoiceMode = document.getElementById('btn-mode-voice');
     if (toggleDartMode) {
       toggleDartMode.addEventListener('click', () => this.switchInputMode('DARTS'));
     }
@@ -561,6 +586,9 @@ class DartsApp {
     }
     if (toggleSumMode) {
       toggleSumMode.addEventListener('click', () => this.switchInputMode('SUM'));
+    }
+    if (toggleVoiceMode) {
+      toggleVoiceMode.addEventListener('click', () => this.switchInputMode('VOICE'));
     }
 
     // Multiplier Toggle Buttons
@@ -605,8 +633,10 @@ class DartsApp {
     if (btnUndoMobile) btnUndoMobile.addEventListener('click', () => this.performUndo());
     if (btnRedoMobile) btnRedoMobile.addEventListener('click', () => this.performRedo());
 
-    // Natives Mobile-Hauptmenü (<dialog>)
+    // Natives Mobile-Hauptmenü (<dialog>), Checkout-Dialog & Voice-Scoring UI
     this.initMobileMenuDialog();
+    this.initCheckoutDartsDialog();
+    this.initVoiceScoringUI();
 
     // Header Aktionen
     const btnNewMatch = document.getElementById('btn-new-match');
@@ -683,16 +713,38 @@ class DartsApp {
       this.bindSetupRowSelect(row);
     });
 
-    // Audio-Settings Schalter
+    // Audio- & Spracherkennungs-Settings Schalter
     const soundToggle = document.getElementById('setting-sound-fx');
     const speechToggle = document.getElementById('setting-speech');
+    const checkoutSpeechToggle = document.getElementById('setting-announce-checkout');
+    const voiceLangSelect = document.getElementById('setting-voice-lang');
     if (soundToggle) {
       soundToggle.checked = this.caller.soundEnabled;
-      soundToggle.addEventListener('change', (e) => this.caller.soundEnabled = e.target.checked);
+      soundToggle.addEventListener('change', (e) => {
+        this.caller.soundEnabled = e.target.checked;
+      });
     }
     if (speechToggle) {
       speechToggle.checked = this.caller.speechEnabled;
-      speechToggle.addEventListener('change', (e) => this.caller.speechEnabled = e.target.checked);
+      speechToggle.addEventListener('change', (e) => {
+        this.caller.speechEnabled = e.target.checked;
+      });
+    }
+    if (checkoutSpeechToggle) {
+      checkoutSpeechToggle.checked = this.caller.autoAnnounceCheckout;
+      checkoutSpeechToggle.addEventListener('change', (e) => {
+        this.caller.autoAnnounceCheckout = e.target.checked;
+        try {
+          localStorage.setItem('darts_announce_checkout', String(e.target.checked));
+        } catch {}
+      });
+    }
+    if (voiceLangSelect && this.voiceScorer) {
+      voiceLangSelect.value = this.voiceScorer.lang;
+      voiceLangSelect.addEventListener('change', (e) => {
+        this.voiceScorer.setLanguage(e.target.value);
+        this.updateVoicePadContext();
+      });
     }
   }
 
@@ -823,6 +875,27 @@ class DartsApp {
     this.engine.recordDart(segmentCode);
   }
 
+  bindDialogLightDismissFallback(dialog) {
+    if (!dialog || typeof HTMLDialogElement === 'undefined') return;
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+
+    // Koordinaten-Prüfung statt event.target (da <dialog> auch bei Klicks auf eigenes Padding Ziel ist)
+    const outside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = outside(e);
+    });
+    dialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && outside(e)) {
+        dialog.close('');
+      }
+      pressedOutside = false;
+    });
+  }
+
   initMobileMenuDialog() {
     const triggerBtn = document.getElementById('btn-mobile-menu');
     const dialog = document.getElementById('mobile-menu-dialog');
@@ -836,30 +909,7 @@ class DartsApp {
       });
     }
 
-    // Fallback für Browser ohne natives closedby="any" (z. B. älteres Safari):
-    // Nur schließen, wenn sowohl pointerdown als auch pointerup außerhalb der Dialog-Box erfolgen.
-    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
-      let pointerDownOutside = false;
-      const isOutside = (event) => {
-        if (event.target !== dialog) return false;
-        const rect = dialog.getBoundingClientRect();
-        return (
-          event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom
-        );
-      };
-      dialog.addEventListener('pointerdown', (event) => {
-        pointerDownOutside = isOutside(event);
-      });
-      dialog.addEventListener('pointerup', (event) => {
-        if (pointerDownOutside && isOutside(event)) {
-          dialog.close('dismiss');
-        }
-        pointerDownOutside = false;
-      });
-    }
+    this.bindDialogLightDismissFallback(dialog);
 
     dialog.querySelectorAll('.mobile-nav-item[data-menu-action]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -894,9 +944,484 @@ class DartsApp {
     });
   }
 
+  initCheckoutDartsDialog() {
+    const dialog = document.getElementById('checkout-darts-dialog');
+    const voiceBtn = document.getElementById('btn-checkout-voice');
+    if (!dialog) return;
+
+    this.bindDialogLightDismissFallback(dialog);
+
+    dialog.addEventListener('close', () => {
+      // returnValue auslesen und direkt zurücksetzen, damit Esc/Backdrop niemals alte Werte leaken
+      const rawVal = dialog.returnValue;
+      dialog.returnValue = '';
+
+      if (this.voiceScorer?.isListening) {
+        this.voiceScorer.stopCapture(false);
+      }
+
+      const parsed = parseInt(rawVal, 10);
+      const chosen = [1, 2, 3].includes(parsed) ? parsed : null;
+      if (this.pendingCheckoutResolve) {
+        const resolve = this.pendingCheckoutResolve;
+        this.pendingCheckoutResolve = null;
+        resolve(chosen);
+      }
+    });
+
+    if (voiceBtn) {
+      this.bindPushToTalkButton(voiceBtn);
+    }
+  }
+
+  getCheckoutDartBounds(score, player) {
+    let min = 1;
+    let max = 3;
+
+    if (this.engine?.gameMode === 'X01') {
+      if (this.engine.outRule === 'DOUBLE') {
+        if (score > 170 || score < 2 || BOGEY_NUMBERS.has(score)) {
+          return null;
+        }
+        min = CHECKOUT_GUIDE[score]?.length || 3;
+      } else if (score > 180 || score < 1) {
+        return null;
+      }
+    } else if (this.engine?.gameMode === 'CHECKOUT_121') {
+      if (score > 170 || score < 2 || BOGEY_NUMBERS.has(score)) return null;
+      min = CHECKOUT_GUIDE[score]?.length || 3;
+      const budgetLeft = Math.max(1, (this.engine.dartLimit || 9) - (player?.attemptDartsUsed || 0));
+      max = Math.min(3, budgetLeft);
+      if (min > max) return null;
+    } else if (this.engine?.gameMode === 'CATCH_40') {
+      if (score > 170 || score < 2 || BOGEY_NUMBERS.has(score)) return null;
+      min = CHECKOUT_GUIDE[score]?.length || 3;
+      const budgetLeft = Math.max(1, 6 - (player?.attemptDartsUsed || 0));
+      max = Math.min(3, budgetLeft);
+      if (min > max) return null;
+    }
+
+    return { min, max };
+  }
+
+  requestCheckoutDartsChoice(score, minDarts = 1, maxDarts = 3) {
+    // Wenn mathematisch nur exakt eine Dart-Anzahl möglich ist (z. B. 170, 121 oder 99 -> zwingend 3 Darts), sofort buchen!
+    if (minDarts === maxDarts) {
+      return Promise.resolve(minDarts);
+    }
+
+    const dialog = document.getElementById('checkout-darts-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') {
+      return Promise.resolve(maxDarts);
+    }
+
+    this.pendingCheckoutBounds = { min: minDarts, max: maxDarts };
+
+    const subtitle = document.getElementById('checkout-dialog-subtitle');
+    const feedback = document.getElementById('checkout-voice-status');
+    const btn1 = document.getElementById('btn-checkout-d1');
+    const btn2 = document.getElementById('btn-checkout-d2');
+    const btn3 = document.getElementById('btn-checkout-d3');
+
+    if (subtitle) {
+      subtitle.textContent = `Checkout ${score}! Wie viele Darts hast du in dieser Aufnahme zum Checken benötigt?`;
+    }
+    if (feedback) {
+      feedback.textContent = '';
+    }
+    if (btn1) btn1.disabled = 1 < minDarts || 1 > maxDarts;
+    if (btn2) btn2.disabled = 2 < minDarts || 2 > maxDarts;
+    if (btn3) btn3.disabled = 3 < minDarts || 3 > maxDarts;
+
+    dialog.returnValue = '';
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    return new Promise((resolve) => {
+      this.pendingCheckoutResolve = resolve;
+    });
+  }
+
+  /* ==========================================================================
+     VOICE-SCORING AM OCHE (Tap-to-Speak & Push-to-Talk)
+     ========================================================================== */
+  isVoiceSumMode() {
+    if (!this.engine) return true;
+    if (this.engine.gameMode === 'X01') return true;
+    if (this.engine.gameMode === 'COUNT_UP' && this.engine.segmentFilter === 'ALL') return true;
+    return false;
+  }
+
+  initVoiceScoringUI() {
+    const pttBtn = document.getElementById('btn-voice-ptt');
+    const quickBtn = document.getElementById('btn-voice-quick');
+
+    if (pttBtn) this.bindPushToTalkButton(pttBtn);
+    if (quickBtn) this.bindPushToTalkButton(quickBtn);
+
+    if (!VoiceScorer.isSupported()) {
+      const subhint = document.getElementById('voice-ptt-subhint');
+      if (subhint) {
+        subhint.textContent = 'Hinweis: Dieser Browser unterstützt keine Web-Speech-Spracherkennung (empfohlen: Chrome, Safari oder Edge).';
+      }
+    }
+
+    this.updateVoicePadContext();
+  }
+
+  bindPushToTalkButton(btn) {
+    let pressStartMs = 0;
+    let startedOnDown = false;
+    let suppressNextClick = false;
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      pressStartMs = Date.now();
+      if (!this.voiceScorer.isListening) {
+        startedOnDown = this.triggerVoiceCapture();
+        suppressNextClick = true;
+      } else {
+        startedOnDown = false;
+      }
+    });
+
+    const onRelease = () => {
+      if (!pressStartMs) return;
+      const heldMs = Date.now() - pressStartMs;
+      pressStartMs = 0;
+
+      // Hold-to-Talk (>= 280 ms gehalten): beim Loslassen sofort auswerten!
+      if (startedOnDown && heldMs >= 280 && this.voiceScorer.isListening) {
+        this.voiceScorer.stopCapture(true);
+      } else if (!startedOnDown && this.voiceScorer.isListening) {
+        // Zweiter Tipp während Tap-to-Speak aktiv war -> Aufnahme abschließen
+        this.voiceScorer.stopCapture(true);
+        suppressNextClick = true;
+      }
+      startedOnDown = false;
+    };
+
+    btn.addEventListener('pointerup', onRelease);
+    btn.addEventListener('pointercancel', onRelease);
+
+    // Tastatur-Aktivierung (Enter / Space auf fokussiertem Button)
+    btn.addEventListener('click', () => {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        return;
+      }
+      if (this.voiceScorer.isListening) {
+        this.voiceScorer.stopCapture(true);
+      } else {
+        this.triggerVoiceCapture();
+      }
+    });
+  }
+
+  triggerVoiceCapture() {
+    const checkoutDialog = document.getElementById('checkout-darts-dialog');
+    const isCheckoutPromptOpen = !!(checkoutDialog && checkoutDialog.open);
+
+    if (!isCheckoutPromptOpen) {
+      if (!this.engine || this.engine.isMatchOver) return false;
+      if (this.roomSync && this.roomSync.isActive() && !this.roomSync.canLocalAct(this.engine)) {
+        this.showToast('Warte, bis du am Oche an der Reihe bist.', 'toast-info');
+        return false;
+      }
+    }
+
+    return this.voiceScorer.startSingleCapture();
+  }
+
+  announcePoliteVoiceStatus(msg) {
+    const checkoutDialog = document.getElementById('checkout-darts-dialog');
+    if (checkoutDialog && checkoutDialog.open) {
+      const dlgStatus = document.getElementById('checkout-voice-status');
+      if (dlgStatus) dlgStatus.textContent = msg;
+      return;
+    }
+    const liveEl = document.getElementById('voice-live-status');
+    if (liveEl) liveEl.textContent = msg;
+  }
+
+  handleVoiceStateChange(state, detail = '') {
+    const isListening = state === 'LISTENING';
+    const pttBtn = document.getElementById('btn-voice-ptt');
+    const pttLbl = document.getElementById('voice-ptt-label');
+    const quickBtn = document.getElementById('btn-voice-quick');
+    const quickPill = document.getElementById('voice-quick-pill');
+    const checkoutVoiceBtn = document.getElementById('btn-checkout-voice');
+    const box = document.getElementById('voice-transcript-box');
+    const txt = document.getElementById('voice-transcript-text');
+
+    [pttBtn, quickBtn, checkoutVoiceBtn].forEach((b) => {
+      if (!b) return;
+      b.setAttribute('aria-pressed', isListening ? 'true' : 'false');
+      b.classList.toggle('is-listening', isListening);
+    });
+
+    if (pttBtn) pttBtn.classList.toggle('is-error', state === 'ERROR');
+
+    if (pttLbl) {
+      if (state === 'LISTENING') pttLbl.textContent = 'Höre zu … (Tippen = Stopp)';
+      else if (state === 'PROCESSING') pttLbl.textContent = 'Werte aus …';
+      else pttLbl.textContent = 'Antippen & Ansagen';
+    }
+
+    if (state === 'LISTENING') {
+      if (box) box.classList.remove('is-success', 'is-error');
+      if (txt) txt.textContent = detail || 'Sprich jetzt deine Aufnahme …';
+      if (quickPill) {
+        quickPill.textContent = 'Höre zu …';
+        quickPill.hidden = false;
+      }
+    } else if (state === 'ERROR') {
+      this.caller.playMicErrorTone();
+      if (box) {
+        box.classList.remove('is-success');
+        box.classList.add('is-error');
+      }
+      if (txt && detail) txt.textContent = detail;
+      if (quickPill) {
+        quickPill.textContent = 'Nicht erkannt';
+        setTimeout(() => {
+          if (!this.voiceScorer.isListening) quickPill.hidden = true;
+        }, 2000);
+      }
+      if (detail) {
+        this.showToast(`🎙️ ${detail}`, 'toast-bust');
+        this.announcePoliteVoiceStatus(detail);
+      }
+    } else if (state === 'IDLE') {
+      if (quickPill && !this.voiceScorer.isListening) {
+        setTimeout(() => {
+          if (!this.voiceScorer.isListening) quickPill.hidden = true;
+        }, 1600);
+      }
+    }
+  }
+
+  handleVoiceTranscript(text, isFinal) {
+    const txtEl = document.getElementById('voice-transcript-text');
+    const quickPill = document.getElementById('voice-quick-pill');
+    const checkoutDialog = document.getElementById('checkout-darts-dialog');
+
+    if (checkoutDialog && checkoutDialog.open) {
+      const dlgStatus = document.getElementById('checkout-voice-status');
+      if (dlgStatus) dlgStatus.textContent = `„${text}“`;
+      return;
+    }
+
+    if (txtEl && !isFinal) {
+      txtEl.textContent = `„${text}“ …`;
+    }
+    if (quickPill) {
+      quickPill.textContent = `„${text}“`;
+      quickPill.hidden = false;
+    }
+  }
+
+  async handleVoiceResult(finalText) {
+    const box = document.getElementById('voice-transcript-box');
+    const txtEl = document.getElementById('voice-transcript-text');
+    const quickPill = document.getElementById('voice-quick-pill');
+    const checkoutDialog = document.getElementById('checkout-darts-dialog');
+
+    // 1. Falls Checkout-Darts-Dialog offen ist: "1", "2", "3" oder "Abbrechen" auswerten
+    if (checkoutDialog && checkoutDialog.open) {
+      const parsed = parseVoiceUtterance(finalText, { expectMode: 'CHECKOUT_DARTS' });
+      const dlgStatus = document.getElementById('checkout-voice-status');
+      if (parsed.type === 'COMMAND' && parsed.command === 'CANCEL') {
+        checkoutDialog.close('cancel');
+        return;
+      }
+      if (parsed.type === 'CHECKOUT_DARTS') {
+        const { min, max } = this.pendingCheckoutBounds;
+        if (parsed.darts < min || parsed.darts > max) {
+          this.caller.playMicErrorTone();
+          const msg = `Für dieses Finish sind ${min === max ? `genau ${min}` : `${min} bis ${max}`} Darts erforderlich.`;
+          if (dlgStatus) dlgStatus.textContent = msg;
+          return;
+        }
+        this.caller.playMicSuccessTone();
+        checkoutDialog.returnValue = String(parsed.darts);
+        checkoutDialog.close(String(parsed.darts));
+        return;
+      }
+      this.caller.playMicErrorTone();
+      if (dlgStatus) dlgStatus.textContent = parsed.error || 'Bitte „1“, „2“ oder „3“ sagen.';
+      return;
+    }
+
+    if (!this.engine || this.engine.isMatchOver) return;
+    if (this.roomSync && this.roomSync.isActive() && !this.roomSync.canLocalAct(this.engine)) {
+      return;
+    }
+
+    const expectMode = this.isVoiceSumMode() ? 'SUM' : 'SEGMENTS';
+    const maxDartsLeft = Math.max(1, 3 - (this.engine.currentTurnDarts?.length || 0));
+    const parsed = parseVoiceUtterance(finalText, { expectMode, maxDartsLeft });
+
+    if (parsed.type === 'ERROR') {
+      this.caller.playMicErrorTone();
+      if (box) {
+        box.classList.remove('is-success');
+        box.classList.add('is-error');
+      }
+      if (txtEl) txtEl.textContent = parsed.error;
+      this.showToast(`🎙️ ${parsed.error}`, 'toast-bust');
+      this.announcePoliteVoiceStatus(parsed.error);
+      return;
+    }
+
+    if (parsed.type === 'COMMAND') {
+      if (parsed.command === 'UNDO') {
+        this.caller.playMicSuccessTone();
+        this.performUndo();
+        const msg = `„${finalText}“ → ↩ Rückgängig`;
+        if (txtEl) txtEl.textContent = msg;
+        if (box) {
+          box.classList.remove('is-error');
+          box.classList.add('is-success');
+        }
+        this.showToast('🎙️ Letzter Wurf zurückgenommen', 'toast-info');
+        this.announcePoliteVoiceStatus('Letzter Wurf zurückgenommen');
+      } else if (parsed.command === 'REDO') {
+        this.caller.playMicSuccessTone();
+        this.performRedo();
+        const msg = `„${finalText}“ → ↪ Wiederhergestellt`;
+        if (txtEl) txtEl.textContent = msg;
+        if (box) {
+          box.classList.remove('is-error');
+          box.classList.add('is-success');
+        }
+        this.showToast('🎙️ Wurf wiederhergestellt', 'toast-info');
+        this.announcePoliteVoiceStatus('Wurf wiederhergestellt');
+      } else if (parsed.command === 'REMAINING') {
+        this.announceIncomingFinishIfApplicable(true);
+        const msg = `„${finalText}“ → 🎯 Rest-Ansage`;
+        if (txtEl) txtEl.textContent = msg;
+        if (box) {
+          box.classList.remove('is-error');
+          box.classList.add('is-success');
+        }
+      }
+      return;
+    }
+
+    if (parsed.type === 'SUM') {
+      if (this.engine.currentTurnDarts && this.engine.currentTurnDarts.length > 0) {
+        this.caller.playMicErrorTone();
+        const warnMsg = 'In dieser Aufnahme wurden bereits Einzel-Darts eingegeben (erst ↩ Rückgängig nutzen).';
+        if (txtEl) txtEl.textContent = warnMsg;
+        this.showToast(`🎙️ ${warnMsg}`, 'toast-bust');
+        return;
+      }
+
+      this.caller.playMicSuccessTone();
+      const summary = `„${finalText}“ → ${parsed.score} Pkt ✓`;
+      if (txtEl) txtEl.textContent = summary;
+      if (quickPill) quickPill.textContent = `${parsed.score} Pkt ✓`;
+      if (box) {
+        box.classList.remove('is-error');
+        box.classList.add('is-success');
+      }
+      this.announcePoliteVoiceStatus(`${parsed.score} Punkte gebucht`);
+      await this.submitSumScore(parsed.score, false, 3, false, parsed.checkoutDarts);
+      return;
+    }
+
+    if (parsed.type === 'SEGMENTS' && Array.isArray(parsed.segments)) {
+      this.caller.playMicSuccessTone();
+      const summary = `„${finalText}“ → ${parsed.segments.join(' · ')} ✓`;
+      if (txtEl) txtEl.textContent = summary;
+      if (quickPill) quickPill.textContent = `${parsed.segments.join('·')} ✓`;
+      if (box) {
+        box.classList.remove('is-error');
+        box.classList.add('is-success');
+      }
+      this.announcePoliteVoiceStatus(`Gebucht: ${parsed.segments.join(', ')}`);
+
+      const initialPlayerIdx = this.engine.currentPlayerIndex;
+      const activePlayer = this.engine.getCurrentPlayer();
+      const initialTurnCount = activePlayer?.turnHistory ? activePlayer.turnHistory.length : 0;
+
+      for (const segCode of parsed.segments) {
+        if (!this.engine || this.engine.isMatchOver) break;
+        const currP = this.engine.getCurrentPlayer();
+        const currTurnCount = currP?.turnHistory ? currP.turnHistory.length : 0;
+        // Stoppe sofort, falls ein Dart bereits die Aufnahme / Stufe / das Leg beendet hat!
+        if (this.engine.currentPlayerIndex !== initialPlayerIdx || currTurnCount !== initialTurnCount) {
+          break;
+        }
+        this.handleDartInput(segCode, null);
+      }
+    }
+  }
+
+  announceIncomingFinishIfApplicable(forceSpeak = false) {
+    if (!this.engine || this.engine.isMatchOver) return;
+    const player = this.engine.getCurrentPlayer();
+    if (!player) return;
+    if (!forceSpeak && player.isBot) return;
+
+    const mode = this.engine.gameMode;
+    if (mode === 'X01') {
+      const rem = player.currentScore;
+      const dartsLeft = Math.max(1, 3 - (this.engine.currentTurnDarts?.length || 0));
+      const isBogey = this.engine.outRule === 'DOUBLE' && BOGEY_NUMBERS.has(rem);
+      if (rem >= 2 && rem <= 170 && !isBogey) {
+        const route = getCheckoutRecommendation(rem, dartsLeft, this.engine.outRule, player.favDouble);
+        this.caller.announceCheckoutAdvice(rem, route, forceSpeak, !forceSpeak);
+      } else if (forceSpeak) {
+        this.caller.announceCheckoutAdvice(rem, [], true, false);
+      }
+    } else if (mode === 'CHECKOUT_121' && forceSpeak) {
+      const rem = player.currentScore;
+      const totalLeft = Math.max(1, this.engine.dartLimit - player.attemptDartsUsed);
+      const turnLeft = Math.max(1, 3 - this.engine.currentTurnDarts.length);
+      const route = getTrainingCheckoutAdvice(rem, totalLeft, turnLeft, player.favDouble);
+      this.caller.announceCheckoutAdvice(rem, route, true, false);
+    } else if (mode === 'CATCH_40' && forceSpeak) {
+      const rem = player.remainingTargetScore;
+      const totalLeft = Math.max(1, 6 - player.attemptDartsUsed);
+      const turnLeft = Math.max(1, 3 - this.engine.currentTurnDarts.length);
+      const route = getTrainingCheckoutAdvice(rem, totalLeft, turnLeft, player.favDouble);
+      this.caller.announceCheckoutAdvice(rem, route, true, false);
+    } else if (forceSpeak) {
+      this.caller.speak(`${player.currentScore}`, 1.05, 1.0, false);
+    }
+  }
+
+  updateVoicePadContext() {
+    const badge = document.getElementById('voice-mode-badge');
+    const examplesRow = document.getElementById('voice-examples-row');
+    if (!badge || !examplesRow || !this.engine) return;
+
+    const langTag = this.voiceScorer?.lang === 'en-GB' ? 'EN' : 'DE';
+    if (this.isVoiceSumMode()) {
+      badge.textContent = `🎯 ${this.engine.gameMode === 'X01' ? 'X01' : 'Count-Up'} (${langTag}): 3-Dart-Summe (0–180)`;
+      const chips = this.voiceScorer?.lang === 'en-GB'
+        ? ['"One hundred forty"', '"Twenty six"', '"40 in 2 darts"', '"Checkout"', '"Undo"']
+        : ['„Hundertvierzig“', '„Sechsundzwanzig“', '„40 mit 2 Darts“', '„Rest“', '„Zurück“'];
+      examplesRow.innerHTML = chips.map((c) => `<span class="voice-example-chip">${c}</span>`).join('');
+    } else {
+      badge.textContent = `🎯 ${this.engine.gameMode.replace(/_/g, ' ')} (${langTag}): 1–3 Segmente ansagen`;
+      const chips = this.voiceScorer?.lang === 'en-GB'
+        ? ['"Triple 20, Single 20, Miss"', '"Double 16"', '"Bullseye"', '"Undo"']
+        : ['„Triple 20, Single 20, Miss“', '„Doppel 16“', '„Bullseye“', '„Zurück“'];
+      examplesRow.innerHTML = chips.map((c) => `<span class="voice-example-chip">${c}</span>`).join('');
+    }
+  }
+
   setMobileInputTab(tab) {
     if (tab === 'SUM') {
       this.switchInputMode('SUM');
+      return;
+    }
+    if (tab === 'VOICE') {
+      this.switchInputMode('VOICE');
       return;
     }
 
@@ -923,17 +1448,33 @@ class DartsApp {
 
   switchInputMode(mode) {
     if (mode === 'SUM' && !this.canUseSumInput()) {
-      this.showToast('In diesem Modus ist nur Dart-für-Dart Eingabe möglich.', 'toast-info');
+      this.showToast('In diesem Modus ist nur Dart-für-Dart oder Sprach-Eingabe möglich.', 'toast-info');
       mode = 'DARTS';
     }
-    if (this.engine) this.engine.inputMode = mode;
+
+    this.uiInputTab = mode;
+    if (this.engine) {
+      if (mode === 'VOICE') {
+        this.engine.inputMode = this.isVoiceSumMode() ? 'SUM' : 'DARTS';
+      } else {
+        this.engine.inputMode = mode;
+      }
+    }
 
     const dartSection = document.getElementById('input-section-darts');
     const sumSection = document.getElementById('input-section-sum');
+    const voiceSection = document.getElementById('input-section-voice');
     const toggleDartMode = document.getElementById('btn-mode-darts');
     const toggleKeypadMode = document.getElementById('btn-mode-keypad');
     const toggleBoardMode = document.getElementById('btn-mode-board');
     const toggleSumMode = document.getElementById('btn-mode-sum');
+    const toggleVoiceMode = document.getElementById('btn-mode-voice');
+
+    const syncTab = (el, isSelected) => {
+      if (!el) return;
+      el.classList.toggle('active', isSelected);
+      el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+    };
 
     if (mode === 'DARTS') {
       const subTab = this.mobileLastDartsSubTab === 'BOARD' ? 'BOARD' : 'KEYPAD';
@@ -944,10 +1485,27 @@ class DartsApp {
 
       if (dartSection) dartSection.style.display = 'grid';
       if (sumSection) sumSection.style.display = 'none';
-      if (toggleDartMode) toggleDartMode.classList.add('active');
-      if (toggleKeypadMode) toggleKeypadMode.classList.toggle('active', subTab === 'KEYPAD');
-      if (toggleBoardMode) toggleBoardMode.classList.toggle('active', subTab === 'BOARD');
-      if (toggleSumMode) toggleSumMode.classList.remove('active');
+      if (voiceSection) voiceSection.style.display = 'none';
+      syncTab(toggleDartMode, true);
+      syncTab(toggleKeypadMode, subTab === 'KEYPAD');
+      syncTab(toggleBoardMode, subTab === 'BOARD');
+      syncTab(toggleSumMode, false);
+      syncTab(toggleVoiceMode, false);
+    } else if (mode === 'VOICE') {
+      this.mobileInputTab = 'VOICE';
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.dataset.mobileInput = 'VOICE';
+      }
+
+      if (dartSection) dartSection.style.display = 'none';
+      if (sumSection) sumSection.style.display = 'none';
+      if (voiceSection) voiceSection.style.display = 'flex';
+      syncTab(toggleDartMode, false);
+      syncTab(toggleKeypadMode, false);
+      syncTab(toggleBoardMode, false);
+      syncTab(toggleSumMode, false);
+      syncTab(toggleVoiceMode, true);
+      this.updateVoicePadContext();
     } else {
       this.mobileInputTab = 'SUM';
       if (typeof document !== 'undefined' && document.body) {
@@ -956,10 +1514,12 @@ class DartsApp {
 
       if (dartSection) dartSection.style.display = 'none';
       if (sumSection) sumSection.style.display = 'flex';
-      if (toggleDartMode) toggleDartMode.classList.remove('active');
-      if (toggleKeypadMode) toggleKeypadMode.classList.remove('active');
-      if (toggleBoardMode) toggleBoardMode.classList.remove('active');
-      if (toggleSumMode) toggleSumMode.classList.add('active');
+      if (voiceSection) voiceSection.style.display = 'none';
+      syncTab(toggleDartMode, false);
+      syncTab(toggleKeypadMode, false);
+      syncTab(toggleBoardMode, false);
+      syncTab(toggleSumMode, true);
+      syncTab(toggleVoiceMode, false);
     }
   }
 
@@ -989,7 +1549,13 @@ class DartsApp {
     if (display) display.textContent = this.sumInputBuffer || '0';
   }
 
-  submitSumScore(score, fromAuthoritativeRemote = false, explicitDarts = 3, explicitCheckout = false) {
+  async submitSumScore(
+    score,
+    fromAuthoritativeRemote = false,
+    explicitDarts = 3,
+    explicitCheckout = false,
+    spokenCheckoutDarts = null
+  ) {
     if (!this.engine || this.engine.isMatchOver || !this.canUseSumInput()) return;
 
     const player = this.engine.getCurrentPlayer();
@@ -1001,21 +1567,45 @@ class DartsApp {
       : player.currentScore;
     const remaining = currentTargetRem - score;
 
+    let resolvedCheckoutDarts = 3;
+    let isCheckout = false;
+
+    if (!fromAuthoritativeRemote && isCheckoutMode && score > 0 && remaining === 0) {
+      const bounds = this.getCheckoutDartBounds(score, player);
+      if (!bounds) {
+        this.showToast(`Checkout ${score} ist mit den aktuellen Regeln/Darts nicht möglich!`, 'toast-bust');
+        return;
+      }
+
+      if (
+        spokenCheckoutDarts &&
+        [1, 2, 3].includes(spokenCheckoutDarts) &&
+        spokenCheckoutDarts >= bounds.min &&
+        spokenCheckoutDarts <= bounds.max
+      ) {
+        resolvedCheckoutDarts = spokenCheckoutDarts;
+      } else {
+        const chosen = await this.requestCheckoutDartsChoice(score, bounds.min, bounds.max);
+        if (!chosen) {
+          // Abgebrochen über Esc / Schließen -> Wurf nicht buchen
+          return;
+        }
+        resolvedCheckoutDarts = chosen;
+      }
+      isCheckout = true;
+    }
+
     if (!fromAuthoritativeRemote && this.roomSync && this.roomSync.isActive()) {
       if (!this.roomSync.canLocalAct(this.engine)) return;
       if (this.roomSync.role === 'CLIENT') {
-        let validDarts = 3;
-        let isCheckout = false;
-        if (isCheckoutMode && score > 0 && remaining === 0) {
-          const ans = prompt(`Checkout ${score}! Mit wie vielen Darts beendet? (1, 2 oder 3):`, '3');
-          const parsedDarts = parseInt(ans, 10);
-          validDarts = [1, 2, 3].includes(parsedDarts) ? parsedDarts : 3;
-          isCheckout = true;
-        }
         this.roomSync.sendToHost({
           type: 'PLAYER_ACTION',
           action: 'SUM',
-          payload: { score, validDarts, isCheckout }
+          payload: {
+            score,
+            validDarts: isCheckout ? resolvedCheckoutDarts : 3,
+            isCheckout
+          }
         });
         const display = document.getElementById('sum-input-display');
         if (display) display.textContent = '0';
@@ -1030,8 +1620,9 @@ class DartsApp {
       if (fromAuthoritativeRemote) {
         const simulated = this.engine.recordTurnSum(score, explicitDarts, explicitCheckout ? 1 : 0, explicitCheckout);
         this.syncMatchDartsFromTurn(player, simulated);
-      } else if (isCheckoutMode && score > 0 && remaining === 0) {
-        this.promptCheckoutDarts(score);
+      } else if (isCheckout) {
+        const simulated = this.engine.recordTurnSum(score, resolvedCheckoutDarts, 1, true);
+        this.syncMatchDartsFromTurn(player, simulated);
       } else {
         const simulated = this.engine.recordTurnSum(score, 3, 0, false);
         this.syncMatchDartsFromTurn(player, simulated);
@@ -1040,18 +1631,6 @@ class DartsApp {
     const display = document.getElementById('sum-input-display');
     if (display) display.textContent = '0';
     this.sumInputBuffer = '';
-  }
-
-  promptCheckoutDarts(score) {
-    const player = this.engine.getCurrentPlayer();
-    if (!player) return;
-    const darts = prompt(`Checkout ${score}! Mit wie vielen Darts beendet? (1, 2 oder 3):`, '3');
-    const parsedDarts = parseInt(darts, 10);
-    const validDarts = [1, 2, 3].includes(parsedDarts) ? parsedDarts : 3;
-    if (this.engine.recordTurnSum) {
-      const simulated = this.engine.recordTurnSum(score, validDarts, 1, true);
-      this.syncMatchDartsFromTurn(player, simulated);
-    }
   }
 
   syncMatchDartsFromTurn(player, simulatedDarts) {
@@ -1106,8 +1685,9 @@ class DartsApp {
     // 5. SVG Target-Glow auf dem Dartboard aktualisieren
     this.updateBoardTargetHighlights();
 
-    // 6. Online Zug-Sperre (Turn-Locking) prüfen
+    // 6. Online Zug-Sperre (Turn-Locking) & Voice-Kontext prüfen
     this.updateTurnLockOverlay();
+    this.updateVoicePadContext();
 
     // 7. Undo/Redo Buttons Zustand (Desktop Header + Mobile Turn-Bar)
     const btnUndo = document.getElementById('btn-undo');
@@ -2233,6 +2813,24 @@ class DartsApp {
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
 
+      // Wenn der Checkout-Darts-Dialog offen ist: Tasten 1/2/3 oder V direkt erlauben
+      const checkoutDialog = document.getElementById('checkout-darts-dialog');
+      if (checkoutDialog && checkoutDialog.open) {
+        if (['1', '2', '3'].includes(e.key)) {
+          const d = parseInt(e.key, 10);
+          if (d >= this.pendingCheckoutBounds.min && d <= this.pendingCheckoutBounds.max) {
+            e.preventDefault();
+            checkoutDialog.returnValue = String(d);
+            checkoutDialog.close(String(d));
+          }
+        } else if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          if (this.voiceScorer?.isListening) this.voiceScorer.stopCapture(true);
+          else this.triggerVoiceCapture();
+        }
+        return;
+      }
+
       // Keine Spiel-Eingaben wenn ein Modal oder das Mobile-Menü geöffnet ist
       const mobileDialog = document.getElementById('mobile-menu-dialog');
       if (mobileDialog && mobileDialog.open) return;
@@ -2263,6 +2861,17 @@ class DartsApp {
       }
 
       if (this.roomSync && this.roomSync.isActive() && !this.roomSync.canLocalAct(this.engine)) {
+        return;
+      }
+
+      // Tastatur-/Bluetooth-Clicker Shortcut für Voice-Scoring (Taste V)
+      if (e.code === 'KeyV' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        e.preventDefault();
+        if (this.voiceScorer?.isListening) {
+          this.voiceScorer.stopCapture(true);
+        } else {
+          this.triggerVoiceCapture();
+        }
         return;
       }
 

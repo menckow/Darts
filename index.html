@@ -163,13 +163,29 @@
       </div>
 
       <div class="turn-actions">
+        <button
+          type="button"
+          class="btn btn-sm voice-quick-btn"
+          id="btn-voice-quick"
+          aria-pressed="false"
+          aria-label="Aufnahme per Sprache ansagen"
+          title="Antippen oder gedrückt halten zum Ansagen (Taste V)"
+        >
+          <span aria-hidden="true">🎙️</span>
+          <span class="voice-quick-transcript" id="voice-quick-pill" hidden></span>
+        </button>
+
         <div class="mode-toggle-group" role="tablist" aria-label="Eingabemethode">
-          <button type="button" class="mode-btn desktop-mode-btn active" id="btn-mode-darts">🎯 Dart-für-Dart</button>
-          <button type="button" class="mode-btn mobile-mode-btn active" id="btn-mode-keypad">🎛️ Tasten</button>
-          <button type="button" class="mode-btn mobile-mode-btn" id="btn-mode-board">🎯 Board</button>
-          <button type="button" class="mode-btn" id="btn-mode-sum">
+          <button type="button" role="tab" aria-selected="true" class="mode-btn desktop-mode-btn active" id="btn-mode-darts">🎯 Dart-für-Dart</button>
+          <button type="button" role="tab" aria-selected="true" class="mode-btn mobile-mode-btn active" id="btn-mode-keypad">🎛️ Tasten</button>
+          <button type="button" role="tab" aria-selected="false" class="mode-btn mobile-mode-btn" id="btn-mode-board">🎯 Board</button>
+          <button type="button" role="tab" aria-selected="false" class="mode-btn" id="btn-mode-sum">
             <span class="btn-label-full">🔢 3-Dart Summe</span>
             <span class="btn-label-compact">🔢 Summe</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" class="mode-btn" id="btn-mode-voice">
+            <span class="btn-label-full">🎙️ Sprach-Eingabe</span>
+            <span class="btn-label-compact">🎙️ Sprache</span>
           </button>
         </div>
       </div>
@@ -272,6 +288,44 @@
           <button class="numpad-btn btn-clear" data-digit="CLEAR">C</button>
           <button class="numpad-btn" data-digit="0">0</button>
           <button class="numpad-btn btn-enter" data-digit="ENTER">↵ Bestätigen</button>
+        </div>
+      </div>
+
+      <!-- MODUS 3: Großes Voice-Scoring Pad (Tap-to-Speak & Push-to-Talk) -->
+      <div class="input-voice-container" id="input-section-voice" style="display: none;">
+        <div class="voice-pad-header">
+          <span class="badge rule-badge" id="voice-mode-badge">🎯 X01: 3-Dart-Summe (0–180)</span>
+          <span class="voice-shortcut-hint">Tap-to-Speak oder Gedrückthalten • Taste <kbd>V</kbd></span>
+        </div>
+
+        <div class="voice-ptt-stage">
+          <button
+            type="button"
+            class="voice-ptt-button"
+            id="btn-voice-ptt"
+            aria-pressed="false"
+            aria-describedby="voice-ptt-subhint"
+          >
+            <span class="voice-ptt-rings" aria-hidden="true"></span>
+            <span class="voice-ptt-icon" aria-hidden="true">🎙️</span>
+            <span class="voice-ptt-label" id="voice-ptt-label">Antippen &amp; Ansagen</span>
+          </button>
+          <p class="voice-ptt-subhint" id="voice-ptt-subhint">
+            Kein Dauer-Mikrofon – hört nur nach Antippen für genau eine Aufnahme zu.
+          </p>
+        </div>
+
+        <div class="voice-transcript-box" id="voice-transcript-box">
+          <span class="voice-transcript-caption">Erkannte Ansage:</span>
+          <strong class="voice-transcript-text" id="voice-transcript-text">Bereit für deine Aufnahme …</strong>
+        </div>
+
+        <div class="voice-examples-row" id="voice-examples-row" aria-label="Sprachbeispiele">
+          <span class="voice-example-chip">„Hundertvierzig“</span>
+          <span class="voice-example-chip">„Sechsundzwanzig“</span>
+          <span class="voice-example-chip">„40 mit 2 Darts“</span>
+          <span class="voice-example-chip">„Rest“</span>
+          <span class="voice-example-chip">„Zurück“</span>
         </div>
       </div>
 
@@ -913,7 +967,19 @@
               <input type="checkbox" id="setting-speech" checked />
               <span>PDC Schiedsrichter Sprachausgabe (Caller Voice "180!", "Game Shot")</span>
             </label>
+            <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+              <input type="checkbox" id="setting-announce-checkout" checked />
+              <span>Im Finish-Bereich (≤ 170) automatisch Rest &amp; Checkout-Weg ansagen</span>
+            </label>
           </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 20px;">
+          <label for="setting-voice-lang">🎙️ Spracherkennung (Voice-Scoring am Oche)</label>
+          <select id="setting-voice-lang" class="form-control" style="margin-top: 6px;">
+            <option value="de-DE" selected>🇩🇪 Deutsch + englische Darts-Begriffe (Standard)</option>
+            <option value="en-GB">🇬🇧 English (UK Caller / Darts Slang)</option>
+          </select>
         </div>
 
         <div class="form-group" id="pwa-install-group" style="margin-top: 20px;" hidden>
@@ -1108,6 +1174,40 @@
     </div>
   </aside>
   <div class="visually-hidden" id="pip-drag-live-region" aria-live="polite"></div>
+  <div class="visually-hidden" id="voice-live-status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Natives Checkout-Darts-Dialog (<dialog>) statt blockierendem Browser-Prompt -->
+  <dialog id="checkout-darts-dialog" class="checkout-dialog" closedby="any" aria-labelledby="checkout-dialog-title">
+    <div class="mobile-sheet-header">
+      <h1 id="checkout-dialog-title" class="modal-title">🎯 Checkout! Wie viele Darts?</h1>
+      <form method="dialog">
+        <button type="submit" value="cancel" class="modal-close-btn" aria-label="Dialog schließen">&times;</button>
+      </form>
+    </div>
+    <p class="checkout-dialog-subtitle" id="checkout-dialog-subtitle">
+      Finish erreicht – wie viele Pfeile hast du in dieser Aufnahme zum Checken gebraucht?
+    </p>
+    <form method="dialog" class="checkout-darts-grid">
+      <button type="submit" value="1" class="checkout-dart-choice-btn" id="btn-checkout-d1">
+        <span class="choice-num">1</span>
+        <span class="choice-lbl">1. Dart</span>
+      </button>
+      <button type="submit" value="2" class="checkout-dart-choice-btn" id="btn-checkout-d2">
+        <span class="choice-num">2</span>
+        <span class="choice-lbl">2. Dart</span>
+      </button>
+      <button type="submit" value="3" class="checkout-dart-choice-btn" id="btn-checkout-d3" autofocus>
+        <span class="choice-num">3</span>
+        <span class="choice-lbl">3. Dart</span>
+      </button>
+    </form>
+    <div class="checkout-dialog-voice-bar">
+      <button type="button" class="btn btn-sm" id="btn-checkout-voice" aria-pressed="false">
+        <span aria-hidden="true">🎙️</span> Per Sprache antworten („1“, „2“ oder „3“)
+      </button>
+      <span class="checkout-voice-feedback" id="checkout-voice-status" aria-live="polite"></span>
+    </div>
+  </dialog>
 
   <!-- Natives Mobile-Hauptmenü Bottom-Sheet (<dialog>) -->
   <dialog id="mobile-menu-dialog" class="mobile-sheet-dialog" closedby="any" aria-labelledby="mobile-menu-title">
