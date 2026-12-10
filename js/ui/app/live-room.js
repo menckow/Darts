@@ -352,14 +352,35 @@ export class LiveRoomMixin {
   }
 
   prepareSetupWithOnlineLobby() {
+    this.fillSetupWithOnlineLobby(true);
+    this.openModal('modal-setup');
+  }
+
+  /**
+   * Trägt die Online-Lobby (inkl. Sitz-IDs) in die Spieler-Liste des Setup-Dialogs ein.
+   * Ohne Sitz-ID gehört ein Spieler dem Host – dann könnte nur ein Gerät Darts eingeben.
+   * Deshalb wird das auch beim normalen „Neues Spiel“ gemacht, solange ein Online-Raum
+   * gehostet wird. Eine bereits passende Liste (gleiche Sitze) bleibt unverändert,
+   * damit Anpassungen des Hosts nicht verloren gehen.
+   * @param {boolean} force immer neu befüllen
+   * @returns {boolean} true, wenn die Liste neu befüllt wurde
+   */
+  fillSetupWithOnlineLobby(force = false) {
+    const rs = this.roomSync;
+    if (!rs || rs.role !== 'HOST' || rs.roomType !== 'ONLINE') return false;
     const container = document.getElementById('setup-players-container');
-    if (!container || !this.roomSync.lobbyPlayers.length) {
-      this.openModal('modal-setup');
-      return;
+    const lobby = rs.lobbyPlayers || [];
+    if (!container || !lobby.length) return false;
+
+    if (!force) {
+      const lobbySeats = lobby.filter(lp => lp.seatId).map(lp => lp.seatId);
+      const rowSeats = new Set(Array.from(container.children).map(r => r.dataset.seatId).filter(Boolean));
+      const upToDate = lobbySeats.length === rowSeats.size && lobbySeats.every(id => rowSeats.has(id));
+      if (upToDate) return false;
     }
 
     container.replaceChildren();
-    this.roomSync.lobbyPlayers.forEach((lp) => {
+    lobby.forEach((lp) => {
       this.addSetupPlayerRow(lp.name, !!lp.isBot, lp.botAverage || 65);
       const row = container.lastElementChild;
       if (row) {
@@ -370,8 +391,7 @@ export class LiveRoomMixin {
         if (colorInput && lp.color) colorInput.value = lp.color;
       }
     });
-
-    this.openModal('modal-setup');
+    return true;
   }
 
   checkUrlRoomInvite() {
