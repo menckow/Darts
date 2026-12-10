@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Modus-Info Banner & Adaptive Mode Displays
+   ========================================================================== */
+.mode-info-banner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+  padding: 10px 20px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  gap: 16px;
+  font-weight: 700;
+  text-align: center;
+  flex-wrap: wrap;
+}
+
+.attc-banner {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.15), rgba(var(--green-rgb), 0.15));
+  border: 1px solid var(--accent-cyan);
+}
+
+.bobs27-banner {
+  background: linear-gradient(90deg, rgba(var(--danger-rgb), 0.15), rgba(var(--gold-rgb), 0.15));
+  border: 1px solid var(--accent-pink);
+}
+
+.shanghai-banner {
+  background: linear-gradient(90deg, rgba(var(--gold-rgb), 0.2), rgba(var(--accent-rgb), 0.2));
+  border: 1px solid var(--accent-gold);
+}
+
+.mode-banner-badge {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  letter-spacing: 0.5px;
+}
+
+.mode-banner-highlight {
+  background: var(--bg-card);
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-cyan);
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+/* Shanghai Live Turn Chips (Single, Double, Triple) */
+.shanghai-turn-chips {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.shanghai-chip {
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.shanghai-chip.hit {
+  background: var(--accent-cyan);
+  color: var(--on-accent);
+  border-color: #fff;
+  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.6);
+}
+
+/* Around the Clock Progress Track */
+.attc-track-container {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 600px;
+}
+
+.attc-chip {
+  padding: 2px 7px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-radius: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.attc-chip.completed {
+  background: rgba(var(--green-rgb), 0.2);
+  color: var(--accent-green);
+  border-color: var(--accent-green);
+}
+
+.attc-chip.current {
+  background: var(--accent-cyan);
+  color: var(--on-accent);
+  font-weight: 900;
+  transform: scale(1.15);
+  box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.7);
+}
+
+/* ==========================================================================
+   Cricket Scoreboard Matrix (Authentische Tafel)
+   ========================================================================== */
+.cricket-matrix-wrapper {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  background: var(--bg-card);
+  border: 2px solid var(--border-color);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  overflow-x: auto;
+}
+
+.cricket-matrix-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.cricket-matrix-table th, .cricket-matrix-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.cricket-header-player {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.cricket-player-score {
+  display: block;
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  font-family: var(--font-mono);
+  margin-top: 4px;
+}
+
+.cricket-center-col {
+  width: 90px;
+  background: var(--bg-primary);
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: var(--accent-cyan);
+  border-left: 2px solid var(--border-color);
+  border-right: 2px solid var(--border-color);
+}
+
+.cricket-mark-cell {
+  font-size: 1.6rem;
+  font-weight: 900;
+  font-family: var(--font-mono);
+  min-width: 60px;
+}
+
+.cricket-mark-open {
+  color: rgba(var(--fg-rgb), 0.1);
+}
+
+.cricket-mark-slash {
+  color: var(--accent-cyan);
+}
+
+.cricket-mark-cross {
+  color: var(--accent-gold);
+}
+
+.cricket-mark-closed {
+  color: var(--accent-green);
+  text-shadow: 0 0 10px rgba(var(--green-rgb), 0.5);
+}
+
+/* ==========================================================================
+   Responsive Adaptations (Tablet >= 768px vs. Smartphone < 768px)
+   ========================================================================== */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .input-darts-grid {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 14px;
+  }
+  .dartboard-wrapper {
+    max-width: 340px;
+  }
+}

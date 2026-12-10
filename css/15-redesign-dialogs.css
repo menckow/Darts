@@ -1,0 +1,348 @@
+/* ==========================================================================
+   OCHE NIGHT – Redesign-Ebene (Fortsetzung): Dialoge, Setup, Einstellungen, Menü
+   ========================================================================== */
+
+/* ---------- Dialoge ---------- */
+.app-modal {
+  background: var(--bg-overlay);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-title {
+  font: 700 1.25rem var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.modal-close-btn:not(.btn) {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--text-muted);
+}
+
+.modal-footer {
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.form-group > label:not(:has(input)),
+.setup-section-label {
+  font: 600 0.75rem var(--font-main);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.label-hint {
+  margin-left: 6px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-faint);
+}
+
+.form-control {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-key);
+  color: var(--text-main);
+  font: 500 0.95rem var(--font-main);
+}
+
+.form-control:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.2);
+}
+
+/* Native Selects, die durch Karten/Chips ersetzt werden, bleiben für Formular & Screenreader-Fallback im DOM */
+select.is-enhanced {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  border: 0 !important;
+}
+
+/* Setup: Modus-Karten */
+#modal-setup .modal-content {
+  max-width: 820px;
+  width: min(820px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+}
+
+/* Formular-Dialoge: Inhalt scrollt, Kopf & Fußzeile bleiben sichtbar */
+.modal-content > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.modal-content > form > .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.setup-mode-group {
+  margin-bottom: 22px;
+}
+
+.mode-card-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.mode-card-group-title {
+  margin: 0 0 8px;
+  font: 500 0.82rem var(--font-main);
+  color: var(--text-muted);
+}
+
+.mode-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 72px;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: border-color 0.12s, background-color 0.12s;
+}
+
+.mode-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-key);
+}
+
+.mode-card.is-selected {
+  border: 2px solid var(--accent-cyan);
+  padding: 11px 13px;
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+.mode-card-title {
+  font: 700 1rem var(--font-display);
+}
+
+.mode-card-desc {
+  font: 400 0.82rem var(--font-main);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* Setup: Options-Chips */
+.chip-group {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.chip-option {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-key);
+  color: var(--text-soft);
+  font: 600 0.92rem var(--font-main);
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.chip-option:hover {
+  border-color: var(--border-strong);
+}
+
+.chip-option.is-selected {
+  background: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+  color: var(--on-accent);
+}
+
+.mode-options-section .form-row {
+  gap: 16px;
+}
+
+/* Setup: Spielerzeilen */
+.setup-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 10px;
+}
+
+.setup-player-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto minmax(0, 1fr) 44px 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+}
+
+.setup-player-row .form-control {
+  min-width: 0;
+  width: 100%;
+}
+
+.setup-player-row .bot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: var(--bg-key);
+  font: 600 0.85rem var(--font-main);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-soft);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.setup-player-row .player-bot-avg:disabled {
+  opacity: 0.45;
+}
+
+.setup-player-row .player-color-input {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-key);
+  cursor: pointer;
+}
+
+.btn-remove-player {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.btn-remove-player:hover {
+  color: var(--accent-danger);
+  background: rgba(var(--danger-rgb), 0.1);
+}
+
+.btn-start-match {
+  min-height: 52px;
+  padding: 0 28px;
+  font-size: 1rem;
+}
+
+/* Einstellungen: Hell/Dunkel */
+.theme-picker-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-key);
+  color: var(--text-soft);
+  font: 600 0.95rem var(--font-main);
+  box-shadow: none;
+}
+
+.theme-btn.active {
+  border: 2px solid var(--accent-cyan);
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--text-main);
+  box-shadow: none;
+}
+
+/* Mobiles Hauptmenü */
+.mobile-sheet-dialog {
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+}
+
+.mobile-nav-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--text-main);
+}
+
+.mobile-nav-item .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--bg-key);
+  color: var(--accent-cyan);
+  font-size: 0;
+}
+
+.mobile-nav-item small {
+  color: var(--text-muted);
+}
+
+/* Desktop/Tablet: nur die Desktop-Varianten der Eingabe-Tabs zeigen */
+@media (min-width: 768px) {
+  .mode-toggle-group .mobile-mode-btn {
+    display: none;
+  }
+}

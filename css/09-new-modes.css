@@ -1,0 +1,166 @@
+/* ==========================================================================
+   SVG Target-Glow & Neue Spielmodi (121, Catch 40, JDC, Halve-It, Killer, Count-Up)
+   ========================================================================== */
+.board-segment.board-target-glow {
+  stroke: var(--accent-cyan) !important;
+  stroke-width: 2.4 !important;
+  filter: brightness(1.4) drop-shadow(0 0 6px var(--accent-cyan));
+  animation: target-pulse 1.25s ease-in-out infinite alternate;
+}
+
+.board-number.board-number-target {
+  fill: var(--accent-gold) !important;
+  font-size: 19px;
+  filter: drop-shadow(0 0 6px rgba(var(--gold-rgb), 0.85));
+}
+
+@keyframes target-pulse {
+  from {
+    filter: brightness(1.18) drop-shadow(0 0 3px var(--accent-cyan));
+  }
+  to {
+    filter: brightness(1.55) drop-shadow(0 0 9px var(--accent-gold));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-segment.board-target-glow,
+  .checkout-banner {
+    animation: none;
+  }
+}
+
+.custom-mode-banner {
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.14), rgba(var(--gold-rgb), 0.14));
+  border: 1px solid var(--accent-cyan);
+}
+
+.custom-mode-banner.killer-theme {
+  background: linear-gradient(90deg, rgba(var(--danger-rgb), 0.18), rgba(var(--gold-rgb), 0.12));
+  border-color: var(--accent-danger);
+}
+
+.custom-mode-banner.jdc-theme {
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.18), rgba(var(--accent-rgb), 0.15));
+  border-color: var(--accent-gold);
+}
+
+/* Killer Oche Scoreboard Cards */
+.player-card.eliminated-card {
+  opacity: 0.45;
+  filter: grayscale(0.65);
+}
+
+.killer-card-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 12px;
+  flex-wrap: wrap;
+}
+
+.killer-number-shield {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 76px;
+  min-block-size: 76px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  border: 2px solid var(--player-accent, var(--accent-cyan));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.killer-number-shield .num-caption {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.killer-number-shield .num-val {
+  font-size: 2.3rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--text-main);
+  font-family: var(--font-mono);
+}
+
+.killer-lives-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.55rem;
+}
+
+.killer-crown-badge {
+  background: linear-gradient(90deg, #ff2255, #ff9900);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  box-shadow: 0 0 12px rgba(var(--danger-rgb), 0.55);
+}
+
+/* JDC Shirt Pill & Phase Chips */
+.jdc-shirt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+}
+
+.halveit-track-chip {
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  border-radius: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+.halveit-track-chip.done {
+  background: rgba(var(--green-rgb), 0.18);
+  color: var(--accent-green);
+  border-color: var(--accent-green);
+}
+
+.halveit-track-chip.halved {
+  background: rgba(var(--danger-rgb), 0.2);
+  color: var(--accent-danger);
+  border-color: var(--accent-danger);
+}
+
+.halveit-track-chip.current {
+  background: var(--accent-gold);
+  color: var(--on-accent);
+  border-color: #fff;
+  font-weight: 900;
+  transform: scale(1.1);
+}
+
+.dart-budget-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(var(--gold-rgb), 0.16);
+  border: 1px solid rgba(var(--gold-rgb), 0.4);
+  color: var(--accent-gold);
+  font-size: 0.85rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}

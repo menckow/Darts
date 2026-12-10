@@ -27,7 +27,27 @@
 
   <link rel="preload" href="/assets/fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/assets/fonts/inter-display-700.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Stylesheets: Reihenfolge = Kaskade. Spätere Dateien überschreiben frühere
+       Regeln gleicher Spezifität (die Oche-Night-Ebenen 14–19 bewusst zuletzt). -->
+  <link rel="stylesheet" href="css/01-base.css">
+  <link rel="stylesheet" href="css/02-layout.css">
+  <link rel="stylesheet" href="css/03-input.css">
+  <link rel="stylesheet" href="css/04-modals.css">
+  <link rel="stylesheet" href="css/05-modes-cricket.css">
+  <link rel="stylesheet" href="css/06-profiles-stats.css">
+  <link rel="stylesheet" href="css/07-print.css">
+  <link rel="stylesheet" href="css/08-scolia.css">
+  <link rel="stylesheet" href="css/09-new-modes.css">
+  <link rel="stylesheet" href="css/10-live-room.css">
+  <link rel="stylesheet" href="css/11-board-zoom-menu.css">
+  <link rel="stylesheet" href="css/12-voice.css">
+  <link rel="stylesheet" href="css/13-mobile-layout.css">
+  <link rel="stylesheet" href="css/14-redesign-game.css">
+  <link rel="stylesheet" href="css/15-redesign-dialogs.css">
+  <link rel="stylesheet" href="css/16-redesign-responsive.css">
+  <link rel="stylesheet" href="css/17-redesign2-game.css">
+  <link rel="stylesheet" href="css/18-redesign2-dialogs.css">
+  <link rel="stylesheet" href="css/19-redesign2-mobile.css">
   <script>
     /* Theme vor dem ersten Rendern setzen (kein Aufblitzen) */
     (function () {
