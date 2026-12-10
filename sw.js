@@ -4,7 +4,7 @@
  * Damit sind neue Deployments auf Vercel sofort aktiv und die App funktioniert im Dartkeller auch ohne WLAN.
  */
 
-const CACHE_NAME = 'darts-master-v10';
+const CACHE_NAME = 'darts-master-v11';
 
 const CORE_ASSETS = [
   '/',
@@ -70,6 +70,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // API-Antworten (z. B. kurzlebige TURN-Zugangsdaten) nie cachen
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(request)

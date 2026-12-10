@@ -30,7 +30,7 @@ const SIGNALING_ERROR_TYPES = new Set(['network', 'server-error', 'socket-error'
 let turnCredentialsPromise = null;
 
 /**
- * Optionale TURN-Relays (z. B. Open Relay von Metered) nachladen.
+ * Optionale TURN-Relays über /api/turn-credentials (Vercel-Funktion) nachladen.
  * Ohne TURN scheitern Verbindungen zwischen verschiedenen Netzen (Mobilfunk ↔ WLAN,
  * Firmen-/Hotel-WLAN, Carrier-NAT) häufig, weil keine direkte Verbindung möglich ist.
  */
@@ -44,8 +44,11 @@ async function resolveIceConfig() {
         const res = await fetch(TURN_CREDENTIALS_URL, controller ? { signal: controller.signal } : undefined);
         if (timer) clearTimeout(timer);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const servers = await res.json();
-        return Array.isArray(servers) ? servers : [];
+        const data = await res.json();
+        const servers = Array.isArray(data) ? data : data?.iceServers;
+        return Array.isArray(servers)
+          ? servers.filter((s) => s && (typeof s.urls === 'string' || Array.isArray(s.urls)))
+          : [];
       } catch (err) {
         console.warn('TURN-Zugangsdaten konnten nicht geladen werden – nur STUN aktiv:', err);
         turnCredentialsPromise = null; // beim nächsten Versuch erneut probieren
