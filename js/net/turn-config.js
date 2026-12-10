@@ -6,22 +6,20 @@
  * Firmen-/Hotel-WLAN, Router mit Carrier-NAT – scheitert der Beitritt dann mit
  * „Direkte Verbindung … nicht möglich“.
  *
- * Variante A (empfohlen): kostenloser Open-Relay-Zugang von Metered
- *   1. Kostenloses Konto anlegen: https://www.metered.ca/tools/openrelay/
- *   2. Im Dashboard den TURN-API-Key kopieren
- *   3. Hier eintragen, z. B.:
- *      export const TURN_CREDENTIALS_URL =
- *        'https://<dein-name>.metered.live/api/v1/turn/credentials?apiKey=<DEIN_KEY>';
- *   Die App lädt beim Erstellen/Beitreten die aktuellen Zugangsdaten nach.
+ * Standard: Die App holt sich kurzlebige Zugangsdaten von der eigenen Vercel-Funktion
+ * /api/turn-credentials (siehe api/turn-credentials.js). Die Secrets des TURN-Anbieters
+ * (Cloudflare, Metered oder eigener coturn) liegen dort als Umgebungsvariablen in Vercel
+ * und nie im Browser-Code. Ist nichts konfiguriert, liefert die Funktion eine leere Liste
+ * und die App arbeitet wie bisher nur mit STUN.
  *
- * Variante B: feste TURN-Server (eigener coturn o. Ä.) in STATIC_TURN_SERVERS eintragen:
+ * Alternativ kann TURN_CREDENTIALS_URL auf eine andere Credential-URL zeigen (die Antwort
+ * muss ein Array von RTCIceServer-Einträgen oder { iceServers: [...] } sein) oder auf ''
+ * gesetzt werden, um das Nachladen abzuschalten.
+ *
+ * Feste TURN-Server (nur wenn sie ohnehin öffentlich sein dürfen) in STATIC_TURN_SERVERS:
  *   { urls: 'turn:turn.example.com:3478', username: 'user', credential: 'pass' }
- *
- * Hinweis: Beide Werte landen im ausgelieferten Browser-Code und sind damit öffentlich.
- * Für ein Hobby-Projekt mit kostenlosem Kontingent ist das üblich; bei Missbrauch den Key
- * im Dashboard neu erzeugen.
  */
 
-export const TURN_CREDENTIALS_URL = '';
+export const TURN_CREDENTIALS_URL = '/api/turn-credentials';
 
 export const STATIC_TURN_SERVERS = [];
