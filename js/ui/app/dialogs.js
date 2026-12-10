@@ -343,6 +343,8 @@ export class DialogsMixin {
       modal.classList.add('active');
     }
     if (modalId === 'modal-setup') {
+      // Im Online-Duell die Lobby-Spieler samt Geräte-Zuordnung übernehmen
+      if (typeof this.fillSetupWithOnlineLobby === 'function') this.fillSetupWithOnlineLobby();
       const sel = document.getElementById('setup-game-mode');
       if (sel) this.updateSetupModalVisibility(sel.value);
       if (this.profileManager) {

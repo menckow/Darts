@@ -109,6 +109,12 @@ export class RoomSyncManager {
     this.onRoomStateChange = null;
     this.onRemoteStreamChange = null;
 
+    // Nachrichten-IDs: Läuft dieselbe Nachricht doppelt ein (WebRTC + BroadcastChannel,
+    // z. B. zwei Tabs im selben Browser), wird sie nur einmal verarbeitet.
+    this.outgoingMsgCounter = 0;
+    this.seenMsgIds = new Set();
+    this.seenMsgOrder = [];
+
     this.bindLifecycleEvents();
   }
 
@@ -185,6 +191,53 @@ export class RoomSyncManager {
     }
     // Lokale Zusatzspieler ohne seatId gehören dem Host
     return this.role === 'HOST';
+  }
+
+  /**
+   * HOST: Ordnet einem zurückkehrenden Mitspieler (neue Sitz-ID) seinen verwaisten
+   * Platz im laufenden Online-Match zu. Verwaist = Sitz gehört keinem verbundenen Gerät.
+   * Bevorzugt wird ein Platz mit gleichem Namen; sonst nur, wenn genau einer frei ist.
+   * @returns {boolean} true, wenn ein Platz neu zugeordnet wurde
+   */
+  rebindReturningSeat(newSeatId, name, conn = null, engine = this.app?.engine) {
+    if (this.role !== 'HOST' || !newSeatId || !engine || !Array.isArray(engine.players)) return false;
+    if (newSeatId === this.localSeatId) return false;
+    if (engine.players.some(p => p.seatId === newSeatId)) return false;
+
+    const connectedSeats = new Set([this.localSeatId]);
+    for (const entry of this.clientConns.values()) {
+      if (entry.seatId && entry.conn !== conn) connectedSeats.add(entry.seatId);
+    }
+    const orphans = engine.players.filter(p => p.seatId && !p.isBot && !connectedSeats.has(p.seatId));
+    if (orphans.length === 0) return false;
+
+    const wanted = String(name || '').trim().toLowerCase();
+    const byName = wanted ? orphans.filter(p => String(p.name || '').trim().toLowerCase() === wanted) : [];
+    const target = byName.length === 1 ? byName[0] : (orphans.length === 1 ? orphans[0] : null);
+    if (!target) return false;
+
+    const oldSeatId = target.seatId;
+    const rebind = (list) => {
+      if (!Array.isArray(list)) return;
+      for (const p of list) {
+        if (p && p.seatId === oldSeatId) p.seatId = newSeatId;
+      }
+    };
+    rebind(engine.players);
+    rebind(this.lobbyPlayers);
+    rebind(this.app?.currentMatchConfig?.players);
+    // Undo/Redo-Stände enthalten die alte Sitz-ID ebenfalls
+    const patchSnapshots = (stack) => {
+      if (!Array.isArray(stack)) return;
+      for (let i = 0; i < stack.length; i++) {
+        if (typeof stack[i] === 'string' && stack[i].includes(oldSeatId)) {
+          stack[i] = stack[i].split(JSON.stringify(oldSeatId)).join(JSON.stringify(newSeatId));
+        }
+      }
+    };
+    patchSnapshots(engine.historyStack);
+    patchSnapshots(engine.redoStack);
+    return true;
   }
 
   /**
@@ -525,8 +578,28 @@ export class RoomSyncManager {
     } catch {}
   }
 
+  stampMessage(msg) {
+    if (msg && msg._msgId) return msg;
+    this.outgoingMsgCounter += 1;
+    return { ...msg, _msgId: `${this.localSeatId}:${this.outgoingMsgCounter}` };
+  }
+
+  /** true, wenn die Nachricht schon einmal verarbeitet wurde (Duplikat). */
+  isDuplicateMessage(msg) {
+    const id = msg && typeof msg._msgId === 'string' ? msg._msgId : null;
+    if (!id) return false;
+    if (this.seenMsgIds.has(id)) return true;
+    this.seenMsgIds.add(id);
+    this.seenMsgOrder.push(id);
+    if (this.seenMsgOrder.length > 500) {
+      this.seenMsgIds.delete(this.seenMsgOrder.shift());
+    }
+    return false;
+  }
+
   broadcastToClients(msg) {
     if (this.role !== 'HOST') return;
+    msg = this.stampMessage(msg);
     for (const { conn } of this.clientConns.values()) {
       if (conn && conn.open) {
         try { conn.send(msg); } catch {}
@@ -537,7 +610,7 @@ export class RoomSyncManager {
 
   sendToHost(msg) {
     if (this.role !== 'CLIENT') return false;
-    const payload = { ...msg, senderSeatId: this.localSeatId };
+    const payload = this.stampMessage({ ...msg, senderSeatId: this.localSeatId });
     let sent = false;
     if (this.hostConn && this.hostConn.open) {
       try {
@@ -553,10 +626,19 @@ export class RoomSyncManager {
     if (!msg || typeof msg !== 'object') return;
     // Daten von fremden Geräten nie ungeprüft in die Oberfläche lassen (XSS-Schutz)
     msg = sanitizePeerMessage(msg);
+    if (this.isDuplicateMessage(msg)) return;
 
     if (msg.type === 'HELLO') {
       const prof = msg.playerProfile || {};
       const seatId = msg.seatId || prof.seatId || ('seat_' + Date.now());
+
+      // Mitspieler kommt mit neuer Sitz-ID zurück (Tab neu geöffnet, App vom System beendet):
+      // seinen alten Platz im laufenden Match wieder freigeben, sonst kann er nichts mehr eingeben.
+      if (this.roomType === 'ONLINE' && this.isMatchStarted) {
+        if (this.rebindReturningSeat(seatId, prof.name, conn) && this.app) {
+          this.app.showToast(`🔄 ${prof.name || 'Mitspieler'} ist zurück und kann wieder werfen.`, 'toast-info');
+        }
+      }
 
       if (conn && this.clientConns.has(conn.peer)) {
         const entry = this.clientConns.get(conn.peer);
@@ -635,6 +717,7 @@ export class RoomSyncManager {
     if (!msg || typeof msg !== 'object') return;
     // Auch Daten vom Host werden vor der Anzeige entschärft (XSS-Schutz)
     msg = sanitizePeerMessage(msg);
+    if (this.isDuplicateMessage(msg)) return;
 
     if (msg.type === 'LOBBY_UPDATE') {
       this.roomType = msg.roomType || this.roomType;
