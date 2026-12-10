@@ -9,6 +9,7 @@ const ROOM_ID_PREFIX = 'dartsmaster-v2-';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 import { TURN_CREDENTIALS_URL, STATIC_TURN_SERVERS } from './turn-config.js';
+import { sanitizePeerMessage, safeColor } from '../util/html.js';
 
 const STUN_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -547,6 +548,8 @@ export class RoomSyncManager {
 
   handleMessageOnHost(msg, conn) {
     if (!msg || typeof msg !== 'object') return;
+    // Daten von fremden Geräten nie ungeprüft in die Oberfläche lassen (XSS-Schutz)
+    msg = sanitizePeerMessage(msg);
 
     if (msg.type === 'HELLO') {
       const prof = msg.playerProfile || {};
@@ -561,7 +564,7 @@ export class RoomSyncManager {
       if (this.roomType === 'ONLINE') {
         const existingIdx = this.lobbyPlayers.findIndex(p => p.seatId === seatId);
         const palette = ['#ff2a70', '#ffcc00', '#00e676', '#a855f7', '#38bdf8', '#fb923c'];
-        const assignedColor = prof.color || palette[this.lobbyPlayers.length % palette.length];
+        const assignedColor = safeColor(prof.color, palette[this.lobbyPlayers.length % palette.length]);
         const playerObj = {
           seatId,
           id: prof.id || ('online_' + seatId),
@@ -627,6 +630,8 @@ export class RoomSyncManager {
 
   handleMessageOnClient(msg) {
     if (!msg || typeof msg !== 'object') return;
+    // Auch Daten vom Host werden vor der Anzeige entschärft (XSS-Schutz)
+    msg = sanitizePeerMessage(msg);
 
     if (msg.type === 'LOBBY_UPDATE') {
       this.roomType = msg.roomType || this.roomType;

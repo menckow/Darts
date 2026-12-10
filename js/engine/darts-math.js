@@ -22,8 +22,8 @@ export const BOGEY_NUMBERS = new Set([169, 168, 166, 165, 163, 162, 159]);
 // Umfassende, wettkampferprobte Checkout-Tabelle (2 bis 170)
 export const CHECKOUT_GUIDE = {
   170: ["T20", "T20", "BULL"],
-  167: ["T20", "T20", "D19"],
-  164: ["T20", "T20", "D18"],
+  167: ["T20", "T19", "BULL"],
+  164: ["T20", "T18", "BULL"],
   161: ["T20", "T17", "BULL"],
   160: ["T20", "T20", "D20"],
   158: ["T20", "T20", "D19"],

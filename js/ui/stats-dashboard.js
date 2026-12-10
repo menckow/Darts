@@ -5,6 +5,7 @@ import { db } from '../storage/db.js';
 import { DartsExporter } from '../storage/exporter.js';
 import { DartsHeatmap } from './heatmap.js';
 import { DartboardUI } from './dartboard.js';
+import { escapeHtml } from '../util/html.js';
 
 export class StatsDashboard {
   static modeLabel(mode) {
@@ -240,8 +241,8 @@ export class StatsDashboard {
     this.h2hStatsContent.innerHTML = `
       <div class="h2h-scoreboard">
         <div class="h2h-player-card" style="--player-accent: ${pA?.color || '#c8f560'}">
-          <div class="avatar">${pA?.avatar || (pA?.name || 'A').slice(0, 2).toUpperCase()}</div>
-          <div class="name">${pA?.name || 'Spieler 1'}</div>
+          <div class="avatar">${escapeHtml(pA?.avatar || (pA?.name || 'A').slice(0, 2).toUpperCase())}</div>
+          <div class="name">${escapeHtml(pA?.name || 'Spieler 1')}</div>
           <div class="wins-big">${winsA}</div>
           <div class="wins-label">Siege</div>
         </div>
@@ -252,8 +253,8 @@ export class StatsDashboard {
         </div>
 
         <div class="h2h-player-card" style="--player-accent: ${pB?.color || '#5cc8ff'}">
-          <div class="avatar">${pB?.avatar || (pB?.name || 'B').slice(0, 2).toUpperCase()}</div>
-          <div class="name">${pB?.name || 'Spieler 2'}</div>
+          <div class="avatar">${escapeHtml(pB?.avatar || (pB?.name || 'B').slice(0, 2).toUpperCase())}</div>
+          <div class="name">${escapeHtml(pB?.name || 'Spieler 2')}</div>
           <div class="wins-big">${winsB}</div>
           <div class="wins-label">Siege</div>
         </div>
@@ -323,12 +324,12 @@ export class StatsDashboard {
           <span class="date-tag">${dateStr}</span>
         </div>
         <div class="history-players">
-          <span class="${m.winnerId === m.players?.[0]?.id ? 'is-winner' : ''}">${p1}</span>
+          <span class="${m.winnerId === m.players?.[0]?.id ? 'is-winner' : ''}">${escapeHtml(p1)}</span>
           <span class="vs-span">vs</span>
-          <span class="${m.winnerId === m.players?.[1]?.id ? 'is-winner' : ''}">${p2}</span>
+          <span class="${m.winnerId === m.players?.[1]?.id ? 'is-winner' : ''}">${escapeHtml(p2)}</span>
         </div>
         <div class="history-winner">
-          <svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> <strong>${winner}</strong>
+          <svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg> <strong>${escapeHtml(winner)}</strong>
         </div>
         <div class="history-actions">
           <button class="btn btn-sm btn-scolia" title="Spiel- & Leg-Analyse"><svg class="ico" aria-hidden="true"><use href="#i-activity"/></svg><span>Analyse</span></button>

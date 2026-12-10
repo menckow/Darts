@@ -4,6 +4,7 @@
  */
 import { db } from '../storage/db.js';
 import { audio } from '../audio/caller.js';
+import { escapeHtml } from '../util/html.js';
 
 export class ProfileManager {
   constructor(app) {
@@ -115,21 +116,21 @@ export class ProfileManager {
 
       card.innerHTML = `
         <div class="profile-card-header">
-          <span class="profile-avatar">${p.isBot ? '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>' : (p.avatar || '🎯')}</span>
+          <span class="profile-avatar">${p.isBot ? '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>' : escapeHtml(p.avatar || '🎯')}</span>
           <div class="profile-details">
             <div class="profile-name">
-              ${p.name}
+              ${escapeHtml(p.name)}
               ${p.isBot ? '<span class="badge-bot">Bot</span>' : ''}
             </div>
             <div class="profile-sub">
-              Lieblings-Doppel <strong>${p.favoriteDouble || 'D20'}</strong>${p.handicap ? ` · Handikap ${p.handicap > 0 ? '+' : ''}${p.handicap}` : ''}
+              Lieblings-Doppel <strong>${escapeHtml(p.favoriteDouble || 'D20')}</strong>${p.handicap ? ` · Handikap ${p.handicap > 0 ? '+' : ''}${p.handicap}` : ''}
             </div>
           </div>
         </div>
         <div class="profile-actions">
-          <button class="btn btn-icon btn-sound-preview" title="Walk-On-Sound abspielen" aria-label="Sound von ${p.name} abspielen"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg></button>
-          ${!p.isBot ? `<button class="btn btn-icon btn-edit-profile" title="Bearbeiten" aria-label="${p.name} bearbeiten"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button>` : ''}
-          ${!p.isBot ? `<button class="btn btn-icon btn-delete-profile" title="Löschen" aria-label="${p.name} löschen"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>` : ''}
+          <button class="btn btn-icon btn-sound-preview" title="Walk-On-Sound abspielen" aria-label="Sound von ${escapeHtml(p.name)} abspielen"><svg class="ico" aria-hidden="true"><use href="#i-volume"/></svg></button>
+          ${!p.isBot ? `<button class="btn btn-icon btn-edit-profile" title="Bearbeiten" aria-label="${escapeHtml(p.name)} bearbeiten"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button>` : ''}
+          ${!p.isBot ? `<button class="btn btn-icon btn-delete-profile" title="Löschen" aria-label="${escapeHtml(p.name)} löschen"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button>` : ''}
         </div>
       `;
 

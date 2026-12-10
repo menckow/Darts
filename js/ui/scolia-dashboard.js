@@ -9,6 +9,8 @@
  * - Turn-by-Turn Leg Scorecard Tabelle
  */
 
+import { escapeHtml } from '../util/html.js';
+
 import { decomposeSumToDarts } from '../engine/darts-math.js';
 
 export class ScoliaDashboard {
@@ -183,7 +185,7 @@ export class ScoliaDashboard {
       <div class="scolia-players-compare-grid">
         <div class="scolia-player-box p1" style="border-top-color: ${p1.color}">
           <div class="scolia-pbox-header">
-            <span class="scolia-pbox-name">${p1.name}</span>
+            <span class="scolia-pbox-name">${escapeHtml(p1.name)}</span>
             <span class="scolia-pbox-legs">${p1.legsWon ?? '-'} Legs</span>
           </div>
           <div class="scolia-pbox-big-avg">${p1Avg}</div>
@@ -197,7 +199,7 @@ export class ScoliaDashboard {
 
         <div class="scolia-player-box p2" style="border-top-color: ${p2.color}">
           <div class="scolia-pbox-header">
-            <span class="scolia-pbox-name">${p2.name}</span>
+            <span class="scolia-pbox-name">${escapeHtml(p2.name)}</span>
             <span class="scolia-pbox-legs">${p2.legsWon ?? '-'} Legs</span>
           </div>
           <div class="scolia-pbox-big-avg">${p2Avg}</div>
@@ -311,8 +313,8 @@ export class ScoliaDashboard {
         <div class="scolia-card-header-flex">
           <h4 class="scolia-card-heading">Average-Verlauf über alle Legs</h4>
           <div class="scolia-trend-legend">
-            <span class="legend-pill" style="border-color: ${p1.color}; color: ${p1.color}">● ${p1.name}</span>
-            <span class="legend-pill" style="border-color: ${p2.color}; color: ${p2.color}">● ${p2.name}</span>
+            <span class="legend-pill" style="border-color: ${p1.color}; color: ${p1.color}">● ${escapeHtml(p1.name)}</span>
+            <span class="legend-pill" style="border-color: ${p2.color}; color: ${p2.color}">● ${escapeHtml(p2.name)}</span>
           </div>
         </div>
 
@@ -422,7 +424,7 @@ export class ScoliaDashboard {
           </span>
           ${winnerName ? `
             <span class="scolia-leg-winner-tag">
-              Gewinner: <strong>${winnerName}</strong> in <strong>${winningDarts}</strong> Darts
+              Gewinner: <strong>${escapeHtml(winnerName)}</strong> in <strong>${winningDarts}</strong> Darts
               ${legData.winningDart ? `(Doppel: ${legData.winningDart})` : ''}
               ${legData.highFinish ? `• Finish: ${legData.highFinish}` : ''}
             </span>
@@ -436,7 +438,7 @@ export class ScoliaDashboard {
       <div class="scolia-players-compare-grid">
         <div class="scolia-player-box p1 ${legData.winnerId === p1.id ? 'is-leg-winner' : ''}" style="border-top-color: ${p1.color}">
           <div class="scolia-pbox-header">
-            <span class="scolia-pbox-name">${p1.name}</span>
+            <span class="scolia-pbox-name">${escapeHtml(p1.name)}</span>
             <span class="scolia-pbox-legs">${p1Darts} Darts</span>
           </div>
           <div class="scolia-pbox-big-avg">${p1Avg}</div>
@@ -449,7 +451,7 @@ export class ScoliaDashboard {
 
         <div class="scolia-player-box p2 ${legData.winnerId === p2.id ? 'is-leg-winner' : ''}" style="border-top-color: ${p2.color}">
           <div class="scolia-pbox-header">
-            <span class="scolia-pbox-name">${p2.name}</span>
+            <span class="scolia-pbox-name">${escapeHtml(p2.name)}</span>
             <span class="scolia-pbox-legs">${p2Darts} Darts</span>
           </div>
           <div class="scolia-pbox-big-avg">${p2Avg}</div>
@@ -546,7 +548,7 @@ export class ScoliaDashboard {
                     <td class="col-turn-num">${idx + 1}</td>
                     <td class="col-player">
                       <span class="player-dot" style="background-color: ${turn.playerColor || '#00f0ff'};"></span>
-                      ${turn.playerName}
+                      ${escapeHtml(turn.playerName)}
                     </td>
                     <td class="col-dart">${d1}</td>
                     <td class="col-dart">${d2}</td>
@@ -590,7 +592,7 @@ export class ScoliaDashboard {
 
         <div class="scolia-players-compare-grid">
           <div class="scolia-player-box p1" style="border-top-color: ${p1.color}">
-            <div class="scolia-pbox-name">${p1.name}</div>
+            <div class="scolia-pbox-name">${escapeHtml(p1.name)}</div>
             <div class="scolia-pbox-big-avg">${p1Mpr}</div>
             <div class="scolia-pbox-label">Marks Per Round (MPR)</div>
           </div>
@@ -600,7 +602,7 @@ export class ScoliaDashboard {
           </div>
 
           <div class="scolia-player-box p2" style="border-top-color: ${p2.color}">
-            <div class="scolia-pbox-name">${p2.name}</div>
+            <div class="scolia-pbox-name">${escapeHtml(p2.name)}</div>
             <div class="scolia-pbox-big-avg">${p2Mpr}</div>
             <div class="scolia-pbox-label">Marks Per Round (MPR)</div>
           </div>

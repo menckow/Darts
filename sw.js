@@ -4,7 +4,7 @@
  * Damit sind neue Deployments auf Vercel sofort aktiv und die App funktioniert im Dartkeller auch ohne WLAN.
  */
 
-const CACHE_NAME = 'darts-master-v9';
+const CACHE_NAME = 'darts-master-v10';
 
 const CORE_ASSETS = [
   '/',
@@ -24,6 +24,7 @@ const CORE_ASSETS = [
   '/js/net/qr-svg.js',
   '/js/net/room-sync.js',
   '/js/net/turn-config.js',
+  '/js/util/html.js',
   '/js/engine/darts-math.js',
   '/js/engine/game-state.js',
   '/js/engine/cricket-engine.js',

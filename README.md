@@ -249,7 +249,10 @@ Darts/
 │   │   └── peerjs.min.js   # Lokales WebRTC Peer-to-Peer Bundle (Zero-CDN)
 │   ├── net/
 │   │   ├── qr-svg.js       # Lokaler ISO-QR-Code SVG-Generator (ohne Drittanbieter-API)
-│   │   └── room-sync.js    # Live-Raum, TV-Remote, Online-Lobby & Board-Kamera Engine
+│   │   ├── room-sync.js    # Live-Raum, TV-Remote, Online-Lobby & Board-Kamera Engine
+│   │   └── turn-config.js  # Optionaler TURN-Server für Online-Duelle über verschiedene Netze
+│   ├── util/
+│   │   └── html.js         # HTML-Escaping & Entschärfen von Live-Raum-Daten (XSS-Schutz)
 │   ├── engine/
 │   │   ├── darts-math.js   # Checkout-Tabellen, JDC-Ränge, Geometrie & taktische KI-Bots
 │   │   ├── game-state.js   # X01 Game-Engine, Undo/Redo & State-Management
@@ -261,15 +264,26 @@ Darts/
 │   │   ├── db.js           # Lokale IndexedDB-Persistenz & Fallback
 │   │   └── exporter.js     # CSV-Export, JSON-Backup & PDF-Drucker
 │   ├── audio/
-│   │   └── caller.js       # Web Audio Synthesizer & Referee Voice Caller
+│   │   ├── caller.js       # Web Audio Synthesizer & Referee Voice Caller
+│   │   └── voice-scorer.js # Push-to-Talk Spracheingabe (DE/EN)
 │   └── ui/
 │       ├── dartboard.js    # Interaktives SVG-Board & Koordinatenerfassung
 │       ├── heatmap.js      # Hybrid Canvas/SVG Treffer-Heatmap
 │       ├── profile-manager.js # Spielerprofile & Match-Konfiguration
 │       ├── stats-dashboard.js # Statistiken, Head-to-Head & Verlauf
+│       ├── scolia-dashboard.js # Scolia-Style Match- & Leg-Analyse
 │       ├── setup-enhancer.js # Modus-Karten & Options-Chips im Match-Setup
 │       └── app.js          # Haupt-Controller & Tastatur-Event-Routing
+├── tests/                  # Unit-Tests für Engines & XSS-Schutz (node --test)
 └── README.md               # Dokumentation & Installationsanleitung
+```
+
+### Tests ausführen
+
+Die Spiel-Engines und Hilfsfunktionen haben Unit-Tests, die mit dem eingebauten Test-Runner von Node.js laufen (Node 22 oder neuer, keine Installation nötig):
+
+```bash
+node --test
 ```
 
 ---
