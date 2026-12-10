@@ -1,6 +1,8 @@
 /**
  * All-in-One Exporter: CSV, PDF Print-Report, JSON Backup/Restore
  */
+
+import { escapeHtml } from '../util/html.js';
 import { db } from './db.js';
 
 export class DartsExporter {
@@ -207,7 +209,7 @@ export class DartsExporter {
 
         <div class="print-comparison-grid">
           <div class="print-player-col">
-            <h3>${p1.name}</h3>
+            <h3>${escapeHtml(p1.name)}</h3>
             <div class="stat-row"><span>Geworfene Darts:</span> <strong>${s1.count}</strong></div>
             <div class="stat-row"><span>Gesamtpunkte:</span> <strong>${s1.totalScore}</strong></div>
             <div class="stat-row highlight"><span>3-Dart Average:</span> <strong>${s1.avg}</strong></div>
@@ -218,7 +220,7 @@ export class DartsExporter {
           <div class="print-vs-col">VS</div>
 
           <div class="print-player-col">
-            <h3>${p2.name}</h3>
+            <h3>${escapeHtml(p2.name)}</h3>
             <div class="stat-row"><span>Geworfene Darts:</span> <strong>${s2.count}</strong></div>
             <div class="stat-row"><span>Gesamtpunkte:</span> <strong>${s2.totalScore}</strong></div>
             <div class="stat-row highlight"><span>3-Dart Average:</span> <strong>${s2.avg}</strong></div>
@@ -238,8 +240,8 @@ export class DartsExporter {
                   <th style="padding: 4px 6px; text-align: right;">Darts</th>
                   <th style="padding: 4px 6px; text-align: right;">Winning Dart</th>
                   <th style="padding: 4px 6px; text-align: right;">Finish</th>
-                  <th style="padding: 4px 6px; text-align: right;">${p1.name} Avg</th>
-                  <th style="padding: 4px 6px; text-align: right;">${p2.name} Avg</th>
+                  <th style="padding: 4px 6px; text-align: right;">${escapeHtml(p1.name)} Avg</th>
+                  <th style="padding: 4px 6px; text-align: right;">${escapeHtml(p2.name)} Avg</th>
                 </tr>
               </thead>
               <tbody>
@@ -249,7 +251,7 @@ export class DartsExporter {
                   return `
                     <tr style="border-bottom: 1px solid #eee;">
                       <td style="padding: 4px 6px;">Leg ${leg.legNumber || (i + 1)}</td>
-                      <td style="padding: 4px 6px;"><strong>${leg.winnerName || '-'}</strong></td>
+                      <td style="padding: 4px 6px;"><strong>${escapeHtml(leg.winnerName || '-')}</strong></td>
                       <td style="padding: 4px 6px; text-align: right;">${leg.winningDarts || leg.winnerDarts || '-'}</td>
                       <td style="padding: 4px 6px; text-align: right;">${leg.winningDart || '-'}</td>
                       <td style="padding: 4px 6px; text-align: right;">${leg.highFinish || '-'}</td>

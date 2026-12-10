@@ -482,7 +482,7 @@ class DartsApp {
     if (this.engine.onPlayerBust !== undefined) {
       this.engine.onPlayerBust = (player) => {
         this.caller.announcePlayerEliminated(player);
-        this.showToast(`${player.name} scheidet aus (&lt; 0 Punkte)!`, 'toast-bust');
+        this.showToast(`${player.name} scheidet aus (unter 0 Punkte)!`, 'toast-bust');
       };
     }
 
@@ -1926,7 +1926,7 @@ class DartsApp {
       }
 
       attcEl.innerHTML = `
-        <span class="mode-banner-badge">Ziel für ${activePlayer.name}:</span>
+        <span class="mode-banner-badge">Ziel für ${this.escapeHtmlText(activePlayer.name)}:</span>
         <span class="mode-banner-highlight">${targetLabel}</span>
         <div class="attc-track-container">${chipsHtml}</div>
       `;
@@ -2054,7 +2054,7 @@ class DartsApp {
       if (this.engine.phase === 'ASSIGN_NUMBERS') {
         const taken = this.engine.players.map(p => p.killerNumber).filter(Boolean);
         customEl.innerHTML = `
-          <span class="mode-banner-badge">Einwurf-Phase (${activePlayer.name}):</span>
+          <span class="mode-banner-badge">Einwurf-Phase (${this.escapeHtmlText(activePlayer.name)}):</span>
           <span style="color: var(--text-main);">Wirf 1 Dart auf ein freies Zahlenfeld (1–20)!</span>
           ${taken.length > 0 ? `<span class="badge leg-badge">Vergeben: ${taken.join(', ')}</span>` : ''}
         `;
@@ -2067,10 +2067,10 @@ class DartsApp {
       } else {
         const targets = this.engine.players
           .filter(p => p.id !== activePlayer.id && !p.isEliminated && p.killerNumber)
-          .map(p => `${p.name}: ${this.engine.hitRule === 'ANY_RING' ? p.killerNumber : 'D' + p.killerNumber}`)
+          .map(p => `${this.escapeHtmlText(p.name)}: ${this.engine.hitRule === 'ANY_RING' ? p.killerNumber : 'D' + p.killerNumber}`)
           .join(' • ');
         customEl.innerHTML = `
-          <span class="mode-banner-badge">${activePlayer.name} ist auf Jagd:</span>
+          <span class="mode-banner-badge">${this.escapeHtmlText(activePlayer.name)} ist auf Jagd:</span>
           <span class="mode-banner-highlight">${targets || 'Keine Ziele'}</span>
           ${this.engine.selfSuicide ? `<span class="badge" style="background: rgba(255,34,85,0.2); color: var(--accent-danger);">Vorsicht vor eigener ${activePlayer.killerNumber}!</span>` : ''}
         `;
@@ -2127,7 +2127,7 @@ class DartsApp {
 
   renderPlayerAvatar(player) {
     if (player.isBot) return '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>';
-    if (player.avatar && player.avatar !== '🎯') return player.avatar;
+    if (player.avatar && player.avatar !== '🎯') return this.escapeHtmlText(player.avatar);
     return this.escapeHtmlText(this.getPlayerInitials(player.name));
   }
 
@@ -2279,7 +2279,7 @@ class DartsApp {
         <div class="player-card-header">
           <div class="player-name-wrapper">
             <span class="player-avatar" style="background:${player.color}">${this.renderPlayerAvatar(player)}</span>
-            <span class="player-name">${player.name}</span>
+            <span class="player-name">${this.escapeHtmlText(player.name)}</span>
           </div>
           <div class="player-score-badges">
             ${isOwnOnlineSeat ? '<span class="badge rule-badge" style="font-size:0.68rem; padding:2px 6px;">DU</span>' : ''}
@@ -2414,7 +2414,8 @@ class DartsApp {
     toast.className = `app-toast ${extraClass}`;
     toast.setAttribute('role', 'status');
     // Dekorative Emojis aus Systemmeldungen entfernen (einheitlicher Look, Screenreader-freundlich)
-    toast.innerHTML = String(message)
+    // Nur als Text einsetzen, nie als HTML: Meldungen enthalten Spielernamen, auch von Online-Gegnern (XSS-Schutz)
+    toast.textContent = String(message)
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
@@ -2572,7 +2573,7 @@ class DartsApp {
         }
 
         html += `<tr>
-          <th>${p.name} ${p.isBot ? '🤖' : ''}</th>
+          <th>${this.escapeHtmlText(p.name)} ${p.isBot ? '🤖' : ''}</th>
           <td>${mode.replace('_', ' ')}</td>
           <td><strong>${scoreCol}</strong></td>
           <td>${totalDarts}</td>
@@ -2603,7 +2604,7 @@ class DartsApp {
         (ds.players || []).forEach(p => {
           (p.stageHistory || []).forEach(st => {
             html += `<tr>
-              <th>${p.name}</th>
+              <th>${this.escapeHtmlText(p.name)}</th>
               <td>${st.target}</td>
               <td style="color: ${st.cleared ? 'var(--accent-green)' : 'var(--accent-danger)'}; font-weight: 700;">
                 ${st.cleared ? '✅ Gecheckt' : '❌ Verfehlt'}
@@ -2638,7 +2639,7 @@ class DartsApp {
               ? `<span style="color: var(--accent-danger); font-weight: 800;">➗ HALBIERT (${th.turnPoints})</span>`
               : `+${th.turnPoints ?? th.sum ?? 0}${th.shanghaiBonus ? ' ⚡(+100 Bonus)' : ''}`;
             html += `<tr>
-              <th>${p.name}</th>
+              <th>${this.escapeHtmlText(p.name)}</th>
               <td>${phaseOrLbl}</td>
               <td>${dartsStr}</td>
               <td>${ptsStr}</td>
@@ -2851,7 +2852,7 @@ class DartsApp {
       <select class="setup-player-select form-control">
         <option value="">Gast / Profil wählen</option>
       </select>
-      <input type="text" class="player-name-input form-control" placeholder="Spieler ${rowIdx}" value="${name || `Spieler ${rowIdx}`}" required />
+      <input type="text" class="player-name-input form-control" placeholder="Spieler ${rowIdx}" value="${this.escapeHtmlText(name || `Spieler ${rowIdx}`)}" required />
       <label class="bot-label">
         <input type="checkbox" class="player-bot-toggle" ${isBot ? 'checked' : ''} /> <span>Bot</span>
       </label>
@@ -3477,7 +3478,7 @@ class DartsApp {
     if (!this.roomSync?.remoteMuted) {
       this.caller.playTone(880, 'sine', 0.08, 0.25);
     }
-    this.showToast(`${emoji} <strong>${senderName}:</strong> ${text}`, 'toast-win');
+    this.showToast(`${emoji} ${senderName}: ${text}`, 'toast-win');
   }
 
   /* ==========================================================================
