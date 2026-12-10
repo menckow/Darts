@@ -1,0 +1,320 @@
+/* ==========================================================================
+   VOICE-SCORING AM OCHE (Tap-to-Speak, Push-to-Talk & Checkout-<dialog>)
+   ========================================================================== */
+.voice-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  min-inline-size: 38px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--text-main);
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.voice-quick-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(var(--accent-rgb), 0.2);
+}
+
+.voice-quick-btn[aria-pressed="true"],
+.voice-quick-btn.is-listening {
+  background: rgba(var(--danger-rgb), 0.25);
+  border-color: var(--accent-danger);
+  box-shadow: 0 0 14px rgba(var(--danger-rgb), 0.55);
+}
+
+.voice-quick-transcript {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent-gold);
+  max-inline-size: 140px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.input-voice-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  height: 100%;
+  min-block-size: 0;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.voice-pad-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.voice-shortcut-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.voice-shortcut-hint kbd {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  color: var(--accent-cyan);
+  font-weight: 800;
+}
+
+.voice-ptt-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.voice-ptt-button {
+  position: relative;
+  width: clamp(128px, 24vmin, 176px);
+  height: clamp(128px, 24vmin, 176px);
+  border-radius: 50%;
+  border: 3px solid var(--accent-cyan);
+  background: radial-gradient(circle at 35% 30%, rgba(var(--accent-rgb), 0.28), rgba(10, 16, 28, 0.96));
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 8px 28px rgba(var(--accent-rgb), 0.22);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.voice-ptt-button:hover {
+  box-shadow: 0 10px 34px rgba(var(--accent-rgb), 0.35);
+}
+
+.voice-ptt-button:active {
+  transform: scale(0.96);
+}
+
+.voice-ptt-button[aria-pressed="true"],
+.voice-ptt-button.is-listening {
+  border-color: var(--accent-danger);
+  background: radial-gradient(circle at 35% 30%, rgba(var(--danger-rgb), 0.42), rgba(20, 8, 16, 0.96));
+  box-shadow: 0 0 36px rgba(var(--danger-rgb), 0.55);
+}
+
+.voice-ptt-button.is-error {
+  border-color: var(--accent-gold);
+}
+
+.voice-ptt-rings {
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--danger-rgb), 0.55);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .voice-ptt-button[aria-pressed="true"] .voice-ptt-rings,
+  .voice-ptt-button.is-listening .voice-ptt-rings {
+    opacity: 1;
+    animation: voice-pulse-ring 1.2s ease-out infinite;
+  }
+}
+
+@keyframes voice-pulse-ring {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.voice-ptt-icon {
+  font-size: clamp(2.1rem, 5vmin, 2.9rem);
+  line-height: 1;
+}
+
+.voice-ptt-label {
+  font-size: clamp(0.78rem, 1.8vmin, 0.92rem);
+  font-weight: 800;
+  padding: 0 10px;
+  line-height: 1.2;
+}
+
+.voice-ptt-subhint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  max-width: 38ch;
+}
+
+.voice-transcript-box {
+  width: 100%;
+  max-width: 520px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.voice-transcript-caption {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.voice-transcript-text {
+  font-size: 1rem;
+  color: var(--accent-cyan);
+}
+
+.voice-transcript-box.is-success .voice-transcript-text {
+  color: var(--accent-green);
+}
+
+.voice-transcript-box.is-error .voice-transcript-text {
+  color: var(--accent-danger);
+}
+
+.voice-examples-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.voice-example-chip {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(var(--fg-rgb), 0.06);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+/* Natives Checkout-Darts-<dialog> (niemals unkonditionales display auf dialog!) */
+dialog.checkout-dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--text-main);
+  max-width: min(460px, 94vw);
+  width: 100%;
+}
+
+dialog.checkout-dialog[open] {
+  margin: auto;
+  padding: 20px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-gold);
+  border-radius: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.checkout-dialog-subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.checkout-darts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkout-dart-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-block-size: 76px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.checkout-dart-choice-btn:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+  background: var(--bg-card-active);
+}
+
+.checkout-dart-choice-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.checkout-dart-choice-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.checkout-dart-choice-btn .choice-num {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--accent-gold);
+  line-height: 1;
+}
+
+.checkout-dart-choice-btn .choice-lbl {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.checkout-dialog-voice-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+}
+
+.checkout-voice-feedback {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-cyan);
+}

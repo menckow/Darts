@@ -4,13 +4,31 @@
  * Damit sind neue Deployments auf Vercel sofort aktiv und die App funktioniert im Dartkeller auch ohne WLAN.
  */
 
-const CACHE_NAME = 'darts-master-v11';
+const CACHE_NAME = 'darts-master-v12';
 
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/css/style.css',
+  '/css/01-base.css',
+  '/css/02-layout.css',
+  '/css/03-input.css',
+  '/css/04-modals.css',
+  '/css/05-modes-cricket.css',
+  '/css/06-profiles-stats.css',
+  '/css/07-print.css',
+  '/css/08-scolia.css',
+  '/css/09-new-modes.css',
+  '/css/10-live-room.css',
+  '/css/11-board-zoom-menu.css',
+  '/css/12-voice.css',
+  '/css/13-mobile-layout.css',
+  '/css/14-redesign-game.css',
+  '/css/15-redesign-dialogs.css',
+  '/css/16-redesign-responsive.css',
+  '/css/17-redesign2-game.css',
+  '/css/18-redesign2-dialogs.css',
+  '/css/19-redesign2-mobile.css',
   '/assets/icon.svg',
   '/assets/icon-192.png',
   '/assets/icon-512.png',
@@ -41,6 +59,17 @@ const CORE_ASSETS = [
   '/js/ui/scolia-dashboard.js',
   '/js/ui/stats-dashboard.js',
   '/js/ui/setup-enhancer.js',
+  '/js/ui/app/dart-input.js',
+  '/js/ui/app/dialogs.js',
+  '/js/ui/app/install-mixins.js',
+  '/js/ui/app/keyboard.js',
+  '/js/ui/app/live-room.js',
+  '/js/ui/app/live-widgets.js',
+  '/js/ui/app/mode-banners.js',
+  '/js/ui/app/pwa-theme.js',
+  '/js/ui/app/scoreboard-render.js',
+  '/js/ui/app/setup.js',
+  '/js/ui/app/voice.js',
   '/js/ui/app.js'
 ];
 

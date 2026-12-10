@@ -1,0 +1,361 @@
+/* ==========================================================================
+   OCHE NIGHT – Redesign-Ebene (Fortsetzung): Tablet & Handy
+   ========================================================================== */
+
+/* ---------- Tablet (768 – 1099 px) ---------- */
+.btn-new-match {
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .brand-title {
+    display: none;
+  }
+
+  .brand-wrapper {
+    flex: 1;
+  }
+
+  .match-meta {
+    overflow: hidden;
+  }
+
+  .match-meta .badge {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .header-divider {
+    display: none;
+  }
+
+  .btn-new-match .btn-label-full {
+    display: none;
+  }
+
+  .btn-new-match .btn-label-compact {
+    display: inline;
+  }
+}
+
+/* ---------- Handy (< 768 px) ---------- */
+@media screen and (max-width: 767px) {
+  .app-header {
+    min-height: 0;
+    gap: 8px;
+    padding-top: max(8px, env(safe-area-inset-top, 0px));
+    padding-bottom: 8px;
+    padding-left: max(10px, env(safe-area-inset-left, 0px));
+    padding-right: max(10px, env(safe-area-inset-right, 0px));
+  }
+
+  .brand-icon .ico {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Match-Info als zweizeiliger Text statt abgeschnittener Chips */
+  .match-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+    overflow: hidden;
+  }
+
+  .match-meta .badge {
+    height: auto;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.86rem;
+    line-height: 1.25;
+  }
+
+  .match-meta .rule-badge {
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .match-meta .format-badge {
+    color: var(--text-muted);
+    font-size: 0.74rem;
+  }
+
+  /* Live-Raum ist auf dem Handy über das Menü erreichbar */
+  .header-actions .btn-live-room {
+    display: none;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+
+  .header-actions .btn,
+  .header-actions .btn-icon {
+    min-height: 40px;
+    min-width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .header-actions .btn-icon {
+    width: 40px;
+  }
+
+  .btn-new-match {
+    padding: 0 12px 0 10px;
+    margin-left: 0;
+    gap: 4px;
+  }
+
+  .btn-new-match .btn-label-full {
+    display: none;
+  }
+
+  .btn-new-match .btn-label-compact {
+    display: inline;
+  }
+
+  .main-arena {
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+
+  .player-card {
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+
+  .player-card.active-turn {
+    padding: 9px 11px;
+  }
+
+  .player-card.active-turn .player-name::after {
+    display: none;
+  }
+
+  .player-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 0.62rem;
+  }
+
+  .player-avatar .ico {
+    width: 14px;
+    height: 14px;
+  }
+
+  .player-name {
+    font-size: 0.88rem;
+  }
+
+  .player-big-score,
+  .player-card:not(.active-turn) .player-big-score {
+    font-size: clamp(2.2rem, 1.2rem + 7vw, 3.6rem);
+    margin: 4px 0 6px;
+  }
+
+  .player-stats-mini {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: 6px;
+    gap: 4px;
+  }
+
+  .player-stats-mini .mini-stat:nth-child(n+3) {
+    display: none;
+  }
+
+  .mini-stat .label {
+    font-size: 0.56rem;
+    letter-spacing: 0.03em;
+  }
+
+  .mini-stat .val {
+    font-size: 0.82rem;
+  }
+
+  .player-last-turn {
+    margin-top: 4px;
+    font-size: 0.72rem;
+  }
+
+  .player-checkout {
+    margin: 0 0 6px;
+    padding: 6px 8px;
+    gap: 4px 6px;
+    border-radius: 10px;
+  }
+
+  .player-checkout .checkout-label {
+    font-size: 0.68rem;
+  }
+
+  .player-checkout .checkout-chip {
+    font-size: 0.95rem;
+  }
+
+  .player-checkout .checkout-note {
+    display: none;
+  }
+
+  .turn-control-bar {
+    padding: 8px;
+    gap: 8px;
+    border-radius: 16px;
+  }
+
+  .current-turn-indicator {
+    gap: 6px;
+    flex-basis: 100%;
+  }
+
+  .turn-slots-label {
+    display: none;
+  }
+
+  .turn-dart-slot {
+    min-width: 0;
+    height: 46px;
+    border-radius: 12px;
+  }
+
+  .turn-dart-slot .dart-num {
+    font-size: 1rem;
+  }
+
+  .mobile-undo-btn,
+  .voice-quick-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .turn-actions {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .mode-toggle-group {
+    flex: 1;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 44px;
+    padding: 2px 4px;
+    font-size: 0.7rem;
+  }
+
+  .mode-btn .ico {
+    width: 17px;
+    height: 17px;
+  }
+
+  #input-section-darts {
+    align-items: stretch;
+  }
+
+  .keypad-col {
+    width: 100%;
+  }
+
+  .multiplier-toggle-btn {
+    min-height: 44px;
+    font-size: 0.92rem;
+  }
+
+  .multiplier-toggle-btn kbd {
+    display: none;
+  }
+
+  .segment-num-btn {
+    min-height: 0;
+    font-size: 1.25rem;
+    border-radius: 12px;
+  }
+
+  .segment-num-btn.btn-outer-bull,
+  .segment-num-btn.btn-bull {
+    font-size: 1rem;
+  }
+
+  .segment-num-btn.btn-miss {
+    font-size: 0.95rem;
+  }
+
+  /* Setup als Vollbild-Sheet */
+  #modal-setup .modal-content {
+    width: 100%;
+  }
+
+  .mode-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mode-card {
+    min-height: 64px;
+    padding: 10px 12px;
+  }
+
+  .mode-card.is-selected {
+    padding: 9px 11px;
+  }
+
+  .mode-card-title {
+    font-size: 0.95rem;
+  }
+
+  .mode-card-desc {
+    font-size: 0.76rem;
+  }
+
+  .setup-player-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "profile name remove"
+      "bot level color";
+  }
+
+  .setup-player-row .setup-player-select { grid-area: profile; }
+  .setup-player-row .player-name-input { grid-area: name; }
+  .setup-player-row .btn-remove-player { grid-area: remove; }
+  .setup-player-row .bot-label { grid-area: bot; justify-content: center; }
+  .setup-player-row .player-bot-avg { grid-area: level; }
+  .setup-player-row .player-color-input { grid-area: color; }
+
+  .btn-start-match {
+    flex: 1;
+  }
+}
+
+/* Sehr schmale / niedrige Handys: Tasten etwas kompakter */
+@media screen and (max-width: 767px) and (max-height: 700px) {
+  .player-last-turn {
+    display: none;
+  }
+
+  .turn-dart-slot {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment-num-btn,
+  .mode-card,
+  .chip-option {
+    transition: none;
+  }
+}

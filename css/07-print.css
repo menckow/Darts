@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Print Styles (PDC-Style Official Match Report PDF)
+   ========================================================================== */
+#print-match-report {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #print-match-report, #print-match-report * {
+    visibility: visible;
+  }
+
+  #print-match-report {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    color: #000;
+    background: #fff;
+    padding: 40px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+
+  .print-page {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .print-header {
+    border-bottom: 3px solid #000;
+    padding-bottom: 15px;
+    margin-bottom: 25px;
+  }
+
+  .print-logo {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 1px;
+  }
+
+  .print-sub {
+    font-size: 14px;
+    color: #555;
+    margin-top: 4px;
+    font-weight: bold;
+  }
+
+  .print-winner-box {
+    background: #f2f2f2;
+    border-left: 6px solid #000;
+    padding: 16px;
+    margin-bottom: 30px;
+  }
+
+  .print-winner-box .label {
+    font-size: 12px;
+    font-weight: bold;
+    display: block;
+    color: #666;
+  }
+
+  .print-winner-box .name {
+    font-size: 24px;
+    font-weight: 900;
+  }
+
+  .print-comparison-grid {
+    display: grid;
+    grid-template-columns: 1fr 60px 1fr;
+    gap: 20px;
+    margin-bottom: 40px;
+    align-items: center;
+  }
+
+  .print-player-col {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .print-player-col h3 {
+    margin-top: 0;
+    font-size: 20px;
+    border-bottom: 2px solid #ddd;
+    padding-bottom: 8px;
+  }
+
+  .print-vs-col {
+    font-size: 24px;
+    font-weight: 900;
+    text-align: center;
+    color: #888;
+  }
+
+  .print-player-col .stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+  }
+
+  .print-player-col .stat-row.highlight {
+    font-weight: bold;
+    background: #f9f9f9;
+  }
+
+  .print-footer {
+    border-top: 1px solid #ddd;
+    padding-top: 15px;
+    font-size: 11px;
+    color: #777;
+    display: flex;
+    justify-content: space-between;
+  }
+}

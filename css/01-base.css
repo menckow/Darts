@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Darts Master – Master Stylesheet
+   Design „Oche Night“: ein Theme in Dunkel (Standard) und Hell.
+   Tokens: die alten Variablennamen (--accent-cyan …) bleiben als Aliase erhalten,
+   damit alle bestehenden Komponenten automatisch die neue Palette nutzen.
+   ========================================================================== */
+
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("../assets/fonts/inter-400.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("../assets/fonts/inter-500.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 600; font-display: swap; src: url("../assets/fonts/inter-600.woff") format("woff"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 700 900; font-display: swap; src: url("../assets/fonts/inter-700.woff") format("woff"); }
+@font-face { font-family: "Inter Display"; font-style: normal; font-weight: 700 900; font-display: swap; src: url("../assets/fonts/inter-display-700.woff") format("woff"); }
+
+:root,
+html.theme-dark {
+  color-scheme: dark;
+  --font-main: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "Inter Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Flächen */
+  --bg-primary: #0b0f16;
+  --bg-secondary: #10151e;
+  --bg-card: #141b26;
+  --bg-card-active: #19212e;
+  --bg-key: #1a2230;
+  --bg-key-hover: #222c3c;
+  --bg-overlay: rgba(4, 7, 12, 0.72);
+  --border-color: #263042;
+  --border-strong: #3a4659;
+
+  /* Text */
+  --text-main: #f2f5f9;
+  --text-soft: #c9d2df;
+  --text-muted: #93a0b4;
+  --text-faint: #6b788c;
+
+  /* Akzente: Volt = „am Wurf“ & Hauptaktion, Amber = Checkout */
+  --accent-cyan: #c8f560;
+  --accent-rgb: 200, 245, 96;
+  --on-accent: #0b0f16;
+  --accent-gold: #ffb547;
+  --gold-rgb: 255, 181, 71;
+  --accent-sky: #5cc8ff;
+  --sky-rgb: 92, 200, 255;
+  --accent-pink: #ff7a9a;
+  --pink-rgb: 255, 122, 154;
+  --accent-magenta: #ff7a9a;
+  --accent-green: #4ade80;
+  --green-rgb: 74, 222, 128;
+  --accent-danger: #ff6b6b;
+  --danger-rgb: 255, 107, 107;
+
+  --fg-rgb: 255, 255, 255;
+  --shade-rgb: 0, 0, 0;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.25);
+  --glow-active: 0 0 0 4px rgba(var(--accent-rgb), 0.12);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+}
+
+html.theme-light {
+  color-scheme: light;
+  --bg-primary: #f3f5f8;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-active: #fbfdf5;
+  --bg-key: #eef1f5;
+  --bg-key-hover: #e3e8ef;
+  --bg-overlay: rgba(15, 23, 42, 0.45);
+  --border-color: #d9dfe8;
+  --border-strong: #b9c2cf;
+
+  --text-main: #0f172a;
+  --text-soft: #334155;
+  --text-muted: #556173;
+  --text-faint: #7a8698;
+
+  --accent-cyan: #4d7c0f;
+  --accent-rgb: 77, 124, 15;
+  --on-accent: #ffffff;
+  --accent-gold: #b45309;
+  --gold-rgb: 180, 83, 9;
+  --accent-sky: #0369a1;
+  --sky-rgb: 3, 105, 161;
+  --accent-pink: #be185d;
+  --pink-rgb: 190, 24, 93;
+  --accent-magenta: #be185d;
+  --accent-green: #15803d;
+  --green-rgb: 21, 128, 61;
+  --accent-danger: #dc2626;
+  --danger-rgb: 220, 38, 38;
+
+  --fg-rgb: 15, 23, 42;
+  --shade-rgb: 100, 116, 139;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 20px rgba(15, 23, 42, 0.06);
+  --glow-active: 0 0 0 4px rgba(var(--accent-rgb), 0.14);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-main);
+  background: var(--bg-primary);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: break-word;
+  user-select: none;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+:root {
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], label:has(input[type="checkbox"], input[type="radio"])) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+:where(label:has(input[type="checkbox"], input[type="radio"])) {
+  display: inline-flex;
+  align-items: center;
+}

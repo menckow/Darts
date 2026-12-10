@@ -1,0 +1,276 @@
+/* ==========================================================================
+   OCHE NIGHT – Runde 2 (Fortsetzung): Handy, Killer-Herzen, Sprach-Eingabe, Formularfehler
+   ========================================================================== */
+
+/* ---------- Handy ---------- */
+@media screen and (max-width: 767px) {
+  .modal-intro-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .h2h-tab-bar {
+    margin: 10px 12px 0;
+  }
+
+  .h2h-tab-btn {
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 48px;
+    padding: 4px 10px;
+    font-size: 0.72rem;
+  }
+
+  .h2h-selector-bar {
+    gap: 8px;
+  }
+
+  .h2h-vs-label {
+    display: none;
+  }
+
+  .h2h-scoreboard {
+    gap: 8px;
+  }
+
+  .h2h-player-card {
+    padding: 12px 8px;
+  }
+
+  .h2h-player-card .wins-big {
+    font-size: 2.2rem;
+  }
+
+  .history-match-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .history-players {
+    grid-column: 1 / -1;
+  }
+
+  .history-actions {
+    grid-column: 1 / -1;
+  }
+
+  .history-actions .btn-scolia {
+    flex: 1;
+  }
+
+  .heatmap-controls-row,
+  .backup-grid,
+  .room-mode-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-card {
+    padding: 8px;
+  }
+
+  .profile-actions .btn-icon {
+    width: 40px;
+    min-width: 40px;
+  }
+
+  .cricket-matrix-wrapper {
+    padding: 4px;
+    border-radius: 16px;
+  }
+
+  .cricket-head {
+    padding: 6px 4px 8px;
+  }
+
+  .cricket-head-name {
+    font-size: 0.8rem;
+    gap: 6px;
+  }
+
+  .cricket-head-score {
+    font-size: 1.8rem;
+  }
+
+  .cricket-head-mpr {
+    font-size: 0.68rem;
+  }
+
+  .cricket-num-head {
+    width: 56px;
+  }
+
+  .cricket-board tbody th,
+  .cricket-board tbody td {
+    height: 34px;
+  }
+
+  .cricket-num {
+    font-size: 1rem;
+  }
+
+  .cricket-mark-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .live-room-bar .btn-text {
+    display: none;
+  }
+
+  .winner-name {
+    font-size: 2rem;
+  }
+
+  /* Meldungen oben, damit das Tastenfeld frei bleibt; maximal zwei gleichzeitig */
+  .toast-container {
+    left: 10px;
+    right: 10px;
+    top: max(6px, env(safe-area-inset-top, 0px));
+    bottom: auto;
+    align-items: stretch;
+  }
+
+  .toast-container .app-toast:not(:last-child) {
+    display: none;
+  }
+
+  .app-toast {
+    padding: 10px 12px;
+    font-size: 0.86rem;
+  }
+
+  .h2h-selector-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .h2h-selector-bar .form-group {
+    margin-bottom: 0;
+  }
+
+  .profile-card {
+    flex-wrap: nowrap;
+  }
+
+  .profile-card-header {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .profile-details {
+    min-width: 0;
+  }
+
+  .profile-name {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .profile-actions {
+    width: auto;
+    gap: 0;
+  }
+
+  .profile-actions .btn {
+    flex: 0 0 40px;
+  }
+
+  .cricket-board tbody th,
+  .cricket-board tbody td {
+    height: 28px;
+  }
+
+  .cricket-head {
+    padding: 4px 4px 6px;
+  }
+
+  .cricket-head-score {
+    margin-top: 2px;
+    font-size: 1.5rem;
+  }
+
+  .cricket-head-mpr {
+    margin-top: 2px;
+    font-size: 0.62rem;
+  }
+
+  .cricket-mark-icon {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+#btn-new-profile {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Killer: Leben als Herz-Icons */
+.life-heart {
+  width: 18px;
+  height: 18px;
+  fill: transparent;
+  color: var(--border-strong);
+}
+
+.life-heart.is-on {
+  fill: var(--accent-danger);
+  color: var(--accent-danger);
+}
+
+.killer-lives-row {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+}
+
+.scolia-bar-center-label {
+  color: var(--text-soft);
+  text-shadow: none;
+  font-weight: 600;
+}
+
+.scolia-bar-track {
+  background: var(--bg-key);
+}
+
+/* Sprach-Eingabe */
+.voice-ptt-icon .ico {
+  width: 44px;
+  height: 44px;
+}
+
+.voice-ptt-button {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+.voice-ptt-button.is-listening {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.voice-example-chip,
+.voice-transcript-box {
+  background: var(--bg-key);
+  border-color: var(--border-color);
+  color: var(--text-soft);
+}
+
+/* Fehlermeldung direkt im Formular (bleibt stehen, bis erneut versucht wird) */
+.form-error {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(var(--danger-rgb), 0.35);
+  background: rgba(var(--danger-rgb), 0.1);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.form-error[hidden] {
+  display: none;
+}

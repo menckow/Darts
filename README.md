@@ -242,8 +242,11 @@ Vier Schwierigkeitsstufen für das Einzeltraining:
 Darts/
 ├── index.html              # Scoreboard, Oche-UI, Modals & Print-Report
 ├── assets/fonts/           # Inter (OFL), lokal gebündelt für Offline-Betrieb
-├── css/
-│   └── style.css           # Styling (Hell/Dunkel), Responsivität & Print-CSS
+├── css/                    # Styling, in index.html in dieser Reihenfolge eingebunden (= Kaskade)
+│   ├── 01-base.css         # Schriften, Design-Tokens (Hell/Dunkel), Reset
+│   ├── 02-layout.css … 12-voice.css # Kopfzeile, Eingabe, Dialoge, Modi, Statistik, Print, Live, Sprache
+│   ├── 13-mobile-layout.css # Smartphone-„Zero-Scroll“-Layout
+│   └── 14-… bis 19-….css   # „Oche Night“-Redesign-Ebenen, bewusst zuletzt geladen
 ├── js/
 │   ├── vendor/
 │   │   └── peerjs.min.js   # Lokales WebRTC Peer-to-Peer Bundle (Zero-CDN)
@@ -273,9 +276,21 @@ Darts/
 │       ├── stats-dashboard.js # Statistiken, Head-to-Head & Verlauf
 │       ├── scolia-dashboard.js # Scolia-Style Match- & Leg-Analyse
 │       ├── setup-enhancer.js # Modus-Karten & Options-Chips im Match-Setup
-│       └── app.js          # Haupt-Controller & Tastatur-Event-Routing
+│       ├── app.js          # Haupt-Controller: Konstruktor, Spielstart, UI-Verdrahtung
+│       └── app/            # Weitere DartsApp-Methoden, thematisch aufgeteilt (Mixins)
+│           ├── install-mixins.js # Mischt die Module in DartsApp.prototype
+│           ├── dart-input.js     # Wurf-Eingabe, Undo/Redo, Checkout-Dialog, 3-Dart-Summe
+│           ├── voice.js          # Sprach-Eingabe
+│           ├── scoreboard-render.js # Spielerkarten, Kopfzeile, Cricket-Tafel
+│           ├── mode-banners.js   # Modus-Banner der Trainings- & Partyspiele
+│           ├── dialogs.js        # Toasts, 180-Overlay, Gewinner, Statistik, Menü
+│           ├── setup.js          # Setup-Dialog für neue Matches
+│           ├── keyboard.js       # Tastaturkürzel
+│           ├── live-room.js      # Live-Raum, TV-Fernbedienung, Online-Duell
+│           ├── live-widgets.js   # Kopier-Buttons & Kamera-PiP
+│           └── pwa-theme.js      # Service Worker, Installation, Hell/Dunkel
 ├── api/turn-credentials.js # Vercel-Funktion: kurzlebige TURN-Zugangsdaten (Secrets in Vercel-Env)
-├── tests/                  # Unit-Tests für Engines & XSS-Schutz (node --test)
+├── tests/                  # Unit-Tests für Engines, XSS-Schutz & Asset-Liste (node --test)
 └── README.md               # Dokumentation & Installationsanleitung
 ```
 
