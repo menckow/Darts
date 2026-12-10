@@ -253,7 +253,7 @@ Darts/
 │   ├── net/
 │   │   ├── qr-svg.js       # Lokaler ISO-QR-Code SVG-Generator (ohne Drittanbieter-API)
 │   │   ├── room-sync.js    # Live-Raum, TV-Remote, Online-Lobby & Board-Kamera Engine
-│   │   └── turn-config.js  # Optionaler TURN-Server für Online-Duelle über verschiedene Netze
+│   │   └── turn-config.js  # Woher die App TURN-Zugangsdaten lädt (Standard: /api/turn-credentials)
 │   ├── util/
 │   │   └── html.js         # HTML-Escaping & Entschärfen von Live-Raum-Daten (XSS-Schutz)
 │   ├── engine/
@@ -289,6 +289,7 @@ Darts/
 │           ├── live-room.js      # Live-Raum, TV-Fernbedienung, Online-Duell
 │           ├── live-widgets.js   # Kopier-Buttons & Kamera-PiP
 │           └── pwa-theme.js      # Service Worker, Installation, Hell/Dunkel
+├── api/turn-credentials.js # Vercel-Funktion: kurzlebige TURN-Zugangsdaten (Secrets in Vercel-Env)
 ├── tests/                  # Unit-Tests für Engines, XSS-Schutz & Asset-Liste (node --test)
 └── README.md               # Dokumentation & Installationsanleitung
 ```
@@ -322,4 +323,19 @@ Viel Spaß beim Training und *Good Darts!* 🎯
 
 Ohne TURN-Server klappt der Beitritt per Raum-Code meist nur, wenn beide Geräte im selben WLAN sind. Zwischen verschiedenen Netzen (Handy im Mobilfunk, Firmen- oder Hotel-WLAN, Router mit Carrier-NAT) erscheint sonst „Direkte Verbindung zum Gastgeber nicht möglich“.
 
-Abhilfe: In `js/net/turn-config.js` einen kostenlosen TURN-Zugang eintragen, z. B. [Open Relay von Metered](https://www.metered.ca/tools/openrelay/) (kostenloses Kontingent, API-Key aus dem Dashboard). Die Anleitung steht direkt in der Datei.
+Abhilfe: einen TURN-Relay einrichten. Die App holt sich die Zugangsdaten beim Erstellen/Beitreten von der Vercel-Funktion `/api/turn-credentials` ([`api/turn-credentials.js`](api/turn-credentials.js)). Die Secrets liegen nur als Umgebungsvariablen in Vercel, nicht im Browser-Code. Ohne Konfiguration läuft alles wie bisher nur mit STUN.
+
+**Empfohlen: Cloudflare Realtime TURN** (1.000 GB/Monat kostenlos)
+
+1. Im [Cloudflare-Dashboard](https://dash.cloudflare.com/) unter *Realtime → TURN Server* einen TURN-Key anlegen.
+2. In Vercel unter *Project → Settings → Environment Variables* eintragen:
+   - `CLOUDFLARE_TURN_KEY_ID` = Turn Token ID
+   - `CLOUDFLARE_TURN_KEY_API_TOKEN` = API Token
+3. Neu deployen. Prüfen: `https://<deine-app>.vercel.app/api/turn-credentials` liefert eine Liste mit `turn:`-URLs.
+
+**Alternativen**
+
+- [Metered / Open Relay](https://www.metered.ca/tools/openrelay/): `METERED_DOMAIN` (z. B. `deinname.metered.live`) und `METERED_API_KEY`.
+- Eigener TURN-Server (coturn): `TURN_URLS` (kommagetrennt), `TURN_USERNAME`, `TURN_CREDENTIAL`.
+
+Optional: `TURN_TTL_SECONDS` (Gültigkeit der Cloudflare-Zugangsdaten, Standard 86400).
