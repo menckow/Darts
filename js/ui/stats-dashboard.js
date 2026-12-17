@@ -5,7 +5,7 @@ import { db } from '../storage/db.js';
 import { DartsExporter } from '../storage/exporter.js';
 import { DartsHeatmap } from './heatmap.js';
 import { DartboardUI } from './dartboard.js';
-import { escapeHtml } from '../util/html.js';
+import { escapeHtml, safeColor } from '../util/html.js';
 
 export class StatsDashboard {
   static modeLabel(mode) {
@@ -240,7 +240,7 @@ export class StatsDashboard {
     // Build H2H Dashboard HTML
     this.h2hStatsContent.innerHTML = `
       <div class="h2h-scoreboard">
-        <div class="h2h-player-card" style="--player-accent: ${pA?.color || '#c8f560'}">
+        <div class="h2h-player-card" style="--player-accent: ${safeColor(pA?.color, '#c8f560')}">
           <div class="avatar">${escapeHtml(pA?.avatar || (pA?.name || 'A').slice(0, 2).toUpperCase())}</div>
           <div class="name">${escapeHtml(pA?.name || 'Spieler 1')}</div>
           <div class="wins-big">${winsA}</div>
@@ -252,7 +252,7 @@ export class StatsDashboard {
           <div class="vs-badge">VS</div>
         </div>
 
-        <div class="h2h-player-card" style="--player-accent: ${pB?.color || '#5cc8ff'}">
+        <div class="h2h-player-card" style="--player-accent: ${safeColor(pB?.color, '#5cc8ff')}">
           <div class="avatar">${escapeHtml(pB?.avatar || (pB?.name || 'B').slice(0, 2).toUpperCase())}</div>
           <div class="name">${escapeHtml(pB?.name || 'Spieler 2')}</div>
           <div class="wins-big">${winsB}</div>

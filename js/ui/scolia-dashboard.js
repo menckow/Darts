@@ -9,7 +9,7 @@
  * - Turn-by-Turn Leg Scorecard Tabelle
  */
 
-import { escapeHtml } from '../util/html.js';
+import { escapeHtml, safeColor } from '../util/html.js';
 
 import { decomposeSumToDarts } from '../engine/darts-math.js';
 
@@ -183,7 +183,7 @@ export class ScoliaDashboard {
     return `
       <!-- 1. Side-by-Side Spieler-Head-to-Head Header -->
       <div class="scolia-players-compare-grid">
-        <div class="scolia-player-box p1" style="border-top-color: ${p1.color}">
+        <div class="scolia-player-box p1" style="border-top-color: ${safeColor(p1.color, '#00f0ff')}">
           <div class="scolia-pbox-header">
             <span class="scolia-pbox-name">${escapeHtml(p1.name)}</span>
             <span class="scolia-pbox-legs">${p1.legsWon ?? '-'} Legs</span>
@@ -197,7 +197,7 @@ export class ScoliaDashboard {
           <span class="scolia-legs-count-badge">${matchData.legs.length} Gespielte Legs</span>
         </div>
 
-        <div class="scolia-player-box p2" style="border-top-color: ${p2.color}">
+        <div class="scolia-player-box p2" style="border-top-color: ${safeColor(p2.color, '#ff2a70')}">
           <div class="scolia-pbox-header">
             <span class="scolia-pbox-name">${escapeHtml(p2.name)}</span>
             <span class="scolia-pbox-legs">${p2.legsWon ?? '-'} Legs</span>
@@ -225,11 +225,11 @@ export class ScoliaDashboard {
       <div class="scolia-metrics-card">
         <h4 class="scolia-card-heading">Aufnahme-Verteilung</h4>
         <div class="scolia-scoring-bars-wrapper">
-          ${this.renderScoringComparisonBar('180s (Maximum)', p1.scoringBuckets?.c180 || 0, p2.scoringBuckets?.c180 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('140 - 177', p1.scoringBuckets?.c140 || 0, p2.scoringBuckets?.c140 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('100 - 139', p1.scoringBuckets?.c100 || 0, p2.scoringBuckets?.c100 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('60 - 99', p1.scoringBuckets?.c60 || 0, p2.scoringBuckets?.c60 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('< 60', p1.scoringBuckets?.cUnder60 || 0, p2.scoringBuckets?.cUnder60 || 0, p1.color, p2.color)}
+          ${this.renderScoringComparisonBar('180s (Maximum)', p1.scoringBuckets?.c180 || 0, p2.scoringBuckets?.c180 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('140 - 177', p1.scoringBuckets?.c140 || 0, p2.scoringBuckets?.c140 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('100 - 139', p1.scoringBuckets?.c100 || 0, p2.scoringBuckets?.c100 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('60 - 99', p1.scoringBuckets?.c60 || 0, p2.scoringBuckets?.c60 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('< 60', p1.scoringBuckets?.cUnder60 || 0, p2.scoringBuckets?.cUnder60 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
         </div>
       </div>
 
@@ -313,8 +313,8 @@ export class ScoliaDashboard {
         <div class="scolia-card-header-flex">
           <h4 class="scolia-card-heading">Average-Verlauf über alle Legs</h4>
           <div class="scolia-trend-legend">
-            <span class="legend-pill" style="border-color: ${p1.color}; color: ${p1.color}">● ${escapeHtml(p1.name)}</span>
-            <span class="legend-pill" style="border-color: ${p2.color}; color: ${p2.color}">● ${escapeHtml(p2.name)}</span>
+            <span class="legend-pill" style="border-color: ${safeColor(p1.color, '#00f0ff')}; color: ${safeColor(p1.color, '#00f0ff')}">● ${escapeHtml(p1.name)}</span>
+            <span class="legend-pill" style="border-color: ${safeColor(p2.color, '#ff2a70')}; color: ${safeColor(p2.color, '#ff2a70')}">● ${escapeHtml(p2.name)}</span>
           </div>
         </div>
 
@@ -336,19 +336,19 @@ export class ScoliaDashboard {
             `).join('')}
 
             <!-- Trendlinien -->
-            <path d="${p1Path}" fill="none" stroke="${p1.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="${p2Path}" fill="none" stroke="${p2.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${p1Path}" fill="none" stroke="${safeColor(p1.color, '#00f0ff')}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="${p2Path}" fill="none" stroke="${safeColor(p2.color, '#ff2a70')}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
 
             <!-- P1 Dots & Tooltips -->
             ${p1Points.map((val, idx) => `
-              <circle cx="${getX(idx)}" cy="${getY(val)}" r="5" fill="${p1.color}" stroke="#0b111e" stroke-width="2" />
-              <text x="${getX(idx)}" y="${getY(val) - 10}" fill="${p1.color}" font-size="11" font-weight="bold" text-anchor="middle">${val.toFixed(1)}</text>
+              <circle cx="${getX(idx)}" cy="${getY(val)}" r="5" fill="${safeColor(p1.color, '#00f0ff')}" stroke="#0b111e" stroke-width="2" />
+              <text x="${getX(idx)}" y="${getY(val) - 10}" fill="${safeColor(p1.color, '#00f0ff')}" font-size="11" font-weight="bold" text-anchor="middle">${val.toFixed(1)}</text>
             `).join('')}
 
             <!-- P2 Dots & Tooltips -->
             ${p2Points.map((val, idx) => `
-              <circle cx="${getX(idx)}" cy="${getY(val)}" r="5" fill="${p2.color}" stroke="#0b111e" stroke-width="2" />
-              <text x="${getX(idx)}" y="${getY(val) + 18}" fill="${p2.color}" font-size="11" font-weight="bold" text-anchor="middle">${val.toFixed(1)}</text>
+              <circle cx="${getX(idx)}" cy="${getY(val)}" r="5" fill="${safeColor(p2.color, '#ff2a70')}" stroke="#0b111e" stroke-width="2" />
+              <text x="${getX(idx)}" y="${getY(val) + 18}" fill="${safeColor(p2.color, '#ff2a70')}" font-size="11" font-weight="bold" text-anchor="middle">${val.toFixed(1)}</text>
             `).join('')}
           </svg>
         </div>
@@ -436,7 +436,7 @@ export class ScoliaDashboard {
 
       <!-- Side-by-Side Spieler-Karten für dieses Leg -->
       <div class="scolia-players-compare-grid">
-        <div class="scolia-player-box p1 ${legData.winnerId === p1.id ? 'is-leg-winner' : ''}" style="border-top-color: ${p1.color}">
+        <div class="scolia-player-box p1 ${legData.winnerId === p1.id ? 'is-leg-winner' : ''}" style="border-top-color: ${safeColor(p1.color, '#00f0ff')}">
           <div class="scolia-pbox-header">
             <span class="scolia-pbox-name">${escapeHtml(p1.name)}</span>
             <span class="scolia-pbox-legs">${p1Darts} Darts</span>
@@ -449,7 +449,7 @@ export class ScoliaDashboard {
           <span class="scolia-vs-pill">VS</span>
         </div>
 
-        <div class="scolia-player-box p2 ${legData.winnerId === p2.id ? 'is-leg-winner' : ''}" style="border-top-color: ${p2.color}">
+        <div class="scolia-player-box p2 ${legData.winnerId === p2.id ? 'is-leg-winner' : ''}" style="border-top-color: ${safeColor(p2.color, '#ff2a70')}">
           <div class="scolia-pbox-header">
             <span class="scolia-pbox-name">${escapeHtml(p2.name)}</span>
             <span class="scolia-pbox-legs">${p2Darts} Darts</span>
@@ -475,11 +475,11 @@ export class ScoliaDashboard {
       <div class="scolia-metrics-card">
         <h4 class="scolia-card-heading">Aufnahmen in diesem Leg</h4>
         <div class="scolia-scoring-bars-wrapper">
-          ${this.renderScoringComparisonBar('180s', p1.scoringBuckets?.c180 || 0, p2.scoringBuckets?.c180 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('140 - 177', p1.scoringBuckets?.c140 || 0, p2.scoringBuckets?.c140 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('100 - 139', p1.scoringBuckets?.c100 || 0, p2.scoringBuckets?.c100 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('60 - 99', p1.scoringBuckets?.c60 || 0, p2.scoringBuckets?.c60 || 0, p1.color, p2.color)}
-          ${this.renderScoringComparisonBar('< 60', p1.scoringBuckets?.cUnder60 || 0, p2.scoringBuckets?.cUnder60 || 0, p1.color, p2.color)}
+          ${this.renderScoringComparisonBar('180s', p1.scoringBuckets?.c180 || 0, p2.scoringBuckets?.c180 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('140 - 177', p1.scoringBuckets?.c140 || 0, p2.scoringBuckets?.c140 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('100 - 139', p1.scoringBuckets?.c100 || 0, p2.scoringBuckets?.c100 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('60 - 99', p1.scoringBuckets?.c60 || 0, p2.scoringBuckets?.c60 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
+          ${this.renderScoringComparisonBar('< 60', p1.scoringBuckets?.cUnder60 || 0, p2.scoringBuckets?.cUnder60 || 0, safeColor(p1.color, '#00f0ff'), safeColor(p2.color, '#ff2a70'))}
         </div>
       </div>
 
@@ -547,7 +547,7 @@ export class ScoliaDashboard {
                   <tr class="${turn.checkout ? 'row-checkout' : (turn.bust ? 'row-bust' : '')}">
                     <td class="col-turn-num">${idx + 1}</td>
                     <td class="col-player">
-                      <span class="player-dot" style="background-color: ${turn.playerColor || '#00f0ff'};"></span>
+                      <span class="player-dot" style="background-color: ${safeColor(turn.playerColor, '#00f0ff')};"></span>
                       ${escapeHtml(turn.playerName)}
                     </td>
                     <td class="col-dart">${d1}</td>
@@ -591,7 +591,7 @@ export class ScoliaDashboard {
         </div>
 
         <div class="scolia-players-compare-grid">
-          <div class="scolia-player-box p1" style="border-top-color: ${p1.color}">
+          <div class="scolia-player-box p1" style="border-top-color: ${safeColor(p1.color, '#00f0ff')}">
             <div class="scolia-pbox-name">${escapeHtml(p1.name)}</div>
             <div class="scolia-pbox-big-avg">${p1Mpr}</div>
             <div class="scolia-pbox-label">Marks Per Round (MPR)</div>
@@ -601,7 +601,7 @@ export class ScoliaDashboard {
             <span class="scolia-vs-pill">VS</span>
           </div>
 
-          <div class="scolia-player-box p2" style="border-top-color: ${p2.color}">
+          <div class="scolia-player-box p2" style="border-top-color: ${safeColor(p2.color, '#ff2a70')}">
             <div class="scolia-pbox-name">${escapeHtml(p2.name)}</div>
             <div class="scolia-pbox-big-avg">${p2Mpr}</div>
             <div class="scolia-pbox-label">Marks Per Round (MPR)</div>

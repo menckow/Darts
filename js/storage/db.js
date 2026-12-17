@@ -3,6 +3,8 @@
  * Persists Players, Matches, and Dart Events locally.
  */
 
+import { sanitizeImportedPlayer, sanitizeImportedMatch, sanitizeImportedDart } from '../util/validate.js';
+
 const DB_NAME = 'DartsScoreboardDB';
 const DB_VERSION = 1;
 
@@ -471,9 +473,10 @@ class DartsDatabase {
       throw new Error('Ungültiges Datenformat für Import.');
     }
 
-    const players = Array.isArray(data.players) ? data.players : [];
-    const matches = Array.isArray(data.matches) ? data.matches : [];
-    const darts = Array.isArray(data.darts) ? data.darts : [];
+    // Backup-Dateien können von Dritten stammen: Einträge prüfen und Farben/Texte bereinigen
+    const players = (Array.isArray(data.players) ? data.players : []).map(sanitizeImportedPlayer).filter(Boolean);
+    const matches = (Array.isArray(data.matches) ? data.matches : []).map(sanitizeImportedMatch).filter(Boolean);
+    const darts = (Array.isArray(data.darts) ? data.darts : []).map(sanitizeImportedDart).filter(Boolean);
 
     for (const p of players) {
       await this.savePlayer(p);

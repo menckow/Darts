@@ -82,10 +82,14 @@ export class RoomSyncManager {
     this.roomType = 'REMOTE'; // 'REMOTE' | 'ONLINE'
     this.roomCode = null;
     this.localSeatId = this.loadOrCreateSeatId();
+    // Geheimer Schlüssel zur Sitz-ID: wird nur im HELLO an den Host geschickt, nie verteilt.
+    // So kann ein anderer Mitspieler die (öffentlich bekannte) Sitz-ID nicht übernehmen.
+    this.localSeatSecret = this.loadOrCreateSeatSecret();
 
     this.peer = null;
     this.hostConn = null; // DataConnection zum Host (nur für CLIENT)
     this.clientConns = new Map(); // peerId -> { conn, seatId, name, roomType } (nur für HOST)
+    this.seatSecrets = new Map(); // seatId -> Schlüssel des Geräts, das den Sitz zuerst beansprucht hat (nur für HOST)
     this.broadcastChannel = null;
 
     // Online-Lobby Teilnehmerliste
@@ -118,25 +122,41 @@ export class RoomSyncManager {
     this.bindLifecycleEvents();
   }
 
+  static randomToken(len = 8) {
+    const bytes = new Uint8Array(len);
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('').toLowerCase();
+  }
+
+  loadOrCreateSeatSecret() {
+    try {
+      let secret = sessionStorage.getItem('darts_seat_secret');
+      if (!secret) {
+        secret = RoomSyncManager.randomToken(24);
+        sessionStorage.setItem('darts_seat_secret', secret);
+      }
+      return secret;
+    } catch {
+      return RoomSyncManager.randomToken(24);
+    }
+  }
+
   loadOrCreateSeatId() {
     try {
       let id = sessionStorage.getItem('darts_seat_id');
       if (!id) {
-        id = 'seat_' + Math.random().toString(36).slice(2, 10);
+        id = 'seat_' + RoomSyncManager.randomToken(10);
         sessionStorage.setItem('darts_seat_id', id);
       }
       return id;
     } catch {
-      return 'seat_' + Math.random().toString(36).slice(2, 10);
+      return 'seat_' + RoomSyncManager.randomToken(10);
     }
   }
 
   static generateRoomCode(len = 6) {
-    let out = '';
-    for (let i = 0; i < len; i++) {
-      out += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
-    }
-    return out;
+    // 32 Zeichen teilen 256 ohne Rest -> keine Verzerrung durch Modulo
+    return RoomSyncManager.randomToken(len).toUpperCase();
   }
 
   static normalizeRoomCode(raw) {
@@ -241,6 +261,32 @@ export class RoomSyncManager {
   }
 
   /**
+   * HOST: Darf diese Verbindung die Sitz-ID beanspruchen?
+   * Nein, wenn es der Sitz des Hosts ist, die Verbindung schon einen anderen Sitz hat
+   * oder der Sitz bereits mit einem anderen Schlüssel beansprucht wurde. Mit dem richtigen
+   * Schlüssel klappt die Rückkehr auch, solange die alte Verbindung noch nicht getrennt ist.
+   */
+  mayClaimSeat(seatId, seatSecret, conn) {
+    if (!seatId || seatId === this.localSeatId) return false;
+    const own = conn ? this.clientConns.get(conn.peer) : null;
+    if (own && own.seatId && own.seatId !== seatId) return false;
+    const secret = typeof seatSecret === 'string' ? seatSecret : '';
+    const known = this.seatSecrets.get(seatId);
+    if (known !== undefined && known !== secret) return false;
+    this.seatSecrets.set(seatId, secret);
+    return true;
+  }
+
+  /**
+   * HOST: Sitz des Absenders. Bei WebRTC gilt nur der Sitz, den die Verbindung per HELLO
+   * gebunden hat; die mitgeschickte senderSeatId könnte gefälscht sein.
+   */
+  resolveSenderSeat(msg, conn) {
+    if (conn) return this.clientConns.get(conn.peer)?.seatId || null;
+    return msg.senderSeatId || null;
+  }
+
+  /**
    * Prüft auf Host-Seite, ob ein eingehender Peer-Befehl berechtigt ist.
    */
   canPeerAct(senderSeatId, engine = this.app?.engine) {
@@ -342,11 +388,8 @@ export class RoomSyncManager {
         name: 'Verbundenes Gerät'
       });
 
-      // Falls Host bereits Kamera teilt, neuen Peer ebenfalls anrufen
-      if (this.localStream && this.peer) {
-        this.callPeerWithCamera(conn.peer);
-      }
-
+      // Kamera wird erst nach erfolgreichem HELLO geteilt (siehe handleMessageOnHost),
+      // damit ein unbekanntes Gerät mit erratenem Raumcode kein Bild bekommt.
       this.notifyState();
     });
 
@@ -406,6 +449,7 @@ export class RoomSyncManager {
       this.sendViaBroadcastChannel({
         type: 'HELLO',
         seatId: this.localSeatId,
+        seatSecret: this.localSeatSecret,
         playerProfile: this.guestProfile
       });
       this.notifyState();
@@ -474,6 +518,7 @@ export class RoomSyncManager {
           conn.send({
             type: 'HELLO',
             seatId: this.localSeatId,
+            seatSecret: this.localSeatSecret,
             playerProfile: this.guestProfile
           });
 
@@ -631,6 +676,11 @@ export class RoomSyncManager {
     if (msg.type === 'HELLO') {
       const prof = msg.playerProfile || {};
       const seatId = msg.seatId || prof.seatId || ('seat_' + Date.now());
+      if (!this.mayClaimSeat(seatId, msg.seatSecret, conn)) {
+        console.warn('HELLO mit fremder Sitz-ID abgelehnt:', seatId);
+        return;
+      }
+      const isFirstHello = !!conn && this.clientConns.has(conn.peer) && !this.clientConns.get(conn.peer).seatId;
 
       // Mitspieler kommt mit neuer Sitz-ID zurück (Tab neu geöffnet, App vom System beendet):
       // seinen alten Platz im laufenden Match wieder freigeben, sonst kann er nichts mehr eingeben.
@@ -644,6 +694,10 @@ export class RoomSyncManager {
         const entry = this.clientConns.get(conn.peer);
         entry.seatId = seatId;
         entry.name = prof.name || 'Mitspieler';
+        // Teilt der Host schon seine Kamera, bekommt der jetzt bekannte Mitspieler sie auch
+        if (isFirstHello && this.localStream && this.peer) {
+          this.callPeerWithCamera(conn.peer);
+        }
       }
 
       if (this.roomType === 'ONLINE') {
@@ -703,7 +757,7 @@ export class RoomSyncManager {
     }
 
     if (msg.type === 'PLAYER_ACTION') {
-      const senderSeat = msg.senderSeatId;
+      const senderSeat = this.resolveSenderSeat(msg, conn);
       if (!this.canPeerAct(senderSeat)) {
         return;
       }
@@ -893,8 +947,8 @@ export class RoomSyncManager {
     // Bestehende Peers sofort mit dem Video-Stream anrufen
     if (this.peer && !this.peer.destroyed) {
       if (this.role === 'HOST') {
-        for (const peerId of this.clientConns.keys()) {
-          this.callPeerWithCamera(peerId);
+        for (const [peerId, entry] of this.clientConns) {
+          if (entry.seatId) this.callPeerWithCamera(peerId);
         }
       } else if (this.role === 'CLIENT') {
         const hostPeerId = RoomSyncManager.buildPeerIdForRoom(this.roomCode);
@@ -919,7 +973,23 @@ export class RoomSyncManager {
     }
   }
 
+  /**
+   * Nimmt nur Kamera-Anrufe von bekannten Gegenstellen an: als Host von Mitspielern,
+   * die verbunden sind und sich per HELLO vorgestellt haben, als Client nur vom Host.
+   */
+  isTrustedCaller(peerId) {
+    if (!peerId) return false;
+    if (this.role === 'HOST') return !!this.clientConns.get(peerId)?.seatId;
+    if (this.role === 'CLIENT') return peerId === RoomSyncManager.buildPeerIdForRoom(this.roomCode);
+    return false;
+  }
+
   handleIncomingMediaCall(call) {
+    if (!this.isTrustedCaller(call?.peer)) {
+      console.warn('Kamera-Anruf von unbekanntem Gerät abgelehnt:', call?.peer);
+      try { call?.close(); } catch {}
+      return;
+    }
     try {
       // Antworte mit eigenem Video-Stream falls aktiv, sonst rein empfangend
       call.answer(this.localStream || undefined);
@@ -1020,6 +1090,7 @@ export class RoomSyncManager {
       try { conn.close(); } catch {}
     }
     this.clientConns.clear();
+    this.seatSecrets.clear();
 
     if (this.peer) {
       try { this.peer.destroy(); } catch {}

@@ -8,6 +8,8 @@ import { getJdcShirtRank } from '../../engine/darts-math.js';
 import { db } from '../../storage/db.js';
 import { RoomSyncManager } from '../../net/room-sync.js';
 import { generateQrSvgString } from '../../net/qr-svg.js';
+import { safeColor } from '../../util/html.js';
+import { validateRemoteAction, sanitizeImportedMatch } from '../../util/validate.js';
 
 export class LiveRoomMixin {
   initLiveRoomUI() {
@@ -335,14 +337,15 @@ export class LiveRoomMixin {
       const items = (this.roomSync.lobbyPlayers || []).map((lp) => {
         const div = document.createElement('div');
         div.className = 'lobby-player-item';
-        div.style.setProperty('--player-accent', lp.color || '#c8f560');
+        const color = safeColor(lp.color, '#c8f560');
+        div.style.setProperty('--player-accent', color);
         const selfTag = lp.seatId && lp.seatId === this.roomSync.localSeatId ? ' (Du)' : '';
         const roleTag = lp.isHost ? 'Host' : (lp.isBot ? 'Bot' : 'Online');
         const avatar = lp.isBot
           ? '<svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg>'
           : (lp.avatar && lp.avatar !== '🎯' ? this.escapeHtmlText(lp.avatar) : this.escapeHtmlText(this.getPlayerInitials(lp.name)));
         div.innerHTML = `
-          <span class="lobby-player-main"><span class="player-avatar" style="background:${lp.color || '#c8f560'}">${avatar}</span><span>${this.escapeHtmlText(lp.name)}${selfTag}</span></span>
+          <span class="lobby-player-main"><span class="player-avatar" style="background:${color}">${avatar}</span><span>${this.escapeHtmlText(lp.name)}${selfTag}</span></span>
           <span class="badge leg-badge">${roleTag}</span>
         `;
         return div;
@@ -426,12 +429,19 @@ export class LiveRoomMixin {
     } catch {}
   }
 
-  executeAuthoritativeRemoteAction(action, payload = {}) {
+  executeAuthoritativeRemoteAction(rawAction, rawPayload = {}) {
     if (!this.engine) return;
-    if (action === 'DART' && payload.segmentCode !== undefined) {
+    // Züge von Mitspielern nur innerhalb der Spielregeln annehmen (Feld, 0–180, 1–3 Darts)
+    const valid = validateRemoteAction(rawAction, rawPayload);
+    if (!valid) {
+      console.warn('Ungültiger Spielzug vom Mitspieler verworfen:', rawAction, rawPayload);
+      return;
+    }
+    const { action, payload } = valid;
+    if (action === 'DART') {
       this.handleDartInput(payload.segmentCode, payload.coords || null, true);
-    } else if (action === 'SUM' && typeof payload.score === 'number') {
-      this.submitSumScore(payload.score, true, payload.validDarts || 3, !!payload.isCheckout);
+    } else if (action === 'SUM') {
+      this.submitSumScore(payload.score, true, payload.validDarts, payload.isCheckout);
     } else if (action === 'UNDO') {
       this.engine.undo();
     } else if (action === 'REDO') {
@@ -496,11 +506,18 @@ export class LiveRoomMixin {
       // Im Online-Duell speichert auch jeder Mitspieler das Match + alle Würfe in seiner eigenen IndexedDB!
       if (this.roomSync && this.roomSync.roomType === 'ONLINE') {
         try {
-          await db.saveMatch(payload.matchRecord);
-          if (Array.isArray(payload.matchDarts) && payload.matchDarts.length > 0) {
-            await db.saveDarts(payload.matchDarts);
+          // Fremder Datensatz: nie ein vorhandenes Match überschreiben, Wurf-IDs neu vergeben
+          const record = sanitizeImportedMatch(payload.matchRecord);
+          if (record && !(await db.getMatchById(record.id))) {
+            await db.saveMatch(record);
+            if (Array.isArray(payload.matchDarts) && payload.matchDarts.length > 0) {
+              const darts = payload.matchDarts
+                .filter(d => d && typeof d === 'object' && d.matchId === record.id)
+                .map(({ id, ...rest }) => rest);
+              await db.saveDarts(darts);
+            }
+            this.showToast('Online-Match in deiner lokalen Statistik gespeichert 💾', 'toast-info');
           }
-          this.showToast('Online-Match in deiner lokalen Statistik gespeichert 💾', 'toast-info');
         } catch (err) {
           console.warn('Lokale Speicherung des Online-Matches fehlgeschlagen:', err);
         }
