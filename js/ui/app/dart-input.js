@@ -418,6 +418,17 @@ export class DartInputMixin {
 
     this.caller.ensureAudioResumed();
 
+    // Checkout-Angabe eines Mitspielers nur glauben, wenn der Rest wirklich 0 ist und das Finish möglich
+    if (fromAuthoritativeRemote && explicitCheckout) {
+      const bounds = isCheckoutMode && score > 0 && remaining === 0 ? this.getCheckoutDartBounds(score, player) : null;
+      if (!bounds) {
+        explicitCheckout = false;
+        explicitDarts = 3;
+      } else {
+        explicitDarts = Math.min(bounds.max, Math.max(bounds.min, explicitDarts));
+      }
+    }
+
     if (this.engine.recordTurnSum) {
       if (fromAuthoritativeRemote) {
         const simulated = this.engine.recordTurnSum(score, explicitDarts, explicitCheckout ? 1 : 0, explicitCheckout);

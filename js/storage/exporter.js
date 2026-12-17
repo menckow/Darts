@@ -4,6 +4,7 @@
 
 import { escapeHtml } from '../util/html.js';
 import { db } from './db.js';
+import { csvField } from '../util/validate.js';
 
 export class DartsExporter {
   /**
@@ -51,14 +52,14 @@ export class DartsExporter {
       const winner = m.players ? (m.players.find(p => p.id === m.winnerId)?.name || 'Unentschieden') : '';
       const scoreStr = m.summaryStats ? (m.summaryStats.finalScore || '') : '';
       return [
-        `"${m.id}"`,
-        `"${dateStr}"`,
-        `"${m.mode || 'x01'}"`,
-        `"${p1}"`,
-        `"${p2}"`,
-        `"${winner}"`,
-        `"${scoreStr}"`,
-        m.durationSeconds || 0
+        csvField(m.id),
+        csvField(dateStr),
+        csvField(m.mode || 'x01'),
+        csvField(p1),
+        csvField(p2),
+        csvField(winner),
+        csvField(scoreStr),
+        Number(m.durationSeconds) || 0
       ].join(';');
     });
 
@@ -182,7 +183,7 @@ export class DartsExporter {
     const p2Darts = darts.filter(d => d.playerId === p2.id);
 
     const calcStats = (pDarts) => {
-      const totalScore = pDarts.reduce((acc, d) => acc + (d.score || 0), 0);
+      const totalScore = pDarts.reduce((acc, d) => acc + (Number(d.score) || 0), 0);
       const count = pDarts.length;
       const avg = count > 0 ? ((totalScore / count) * 3).toFixed(2) : '0.00';
       const c180 = pDarts.filter(d => d.turnScore === 180 || (d.multiplier === 3 && d.segment === 20)).length; // approx
@@ -199,12 +200,12 @@ export class DartsExporter {
       <div class="print-page">
         <div class="print-header">
           <div class="print-logo">🎯 DARTS MATCH REPORT</div>
-          <div class="print-sub">${match.mode.toUpperCase()} MATCH • ${dateStr}</div>
+          <div class="print-sub">${escapeHtml(String(match.mode || 'x01').toUpperCase())} MATCH • ${escapeHtml(dateStr)}</div>
         </div>
 
         <div class="print-winner-box">
           <span class="label">SIEGER &amp; ERGEBNIS</span>
-          <span class="name">🏆 ${winner}${match.summaryStats?.finalScore ? ` — ${match.summaryStats.finalScore}` : ''}</span>
+          <span class="name">🏆 ${escapeHtml(winner)}${match.summaryStats?.finalScore ? ` — ${escapeHtml(match.summaryStats.finalScore)}` : ''}</span>
         </div>
 
         <div class="print-comparison-grid">

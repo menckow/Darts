@@ -5,6 +5,7 @@
  */
 
 import { CRICKET_NUMBERS } from '../../engine/cricket-engine.js';
+import { safeColor } from '../../util/html.js';
 import { BOGEY_NUMBERS, getCheckoutRecommendation, getJdcShirtRank } from '../../engine/darts-math.js';
 
 export class ScoreboardRenderMixin {
@@ -382,7 +383,7 @@ export class ScoreboardRenderMixin {
       card.innerHTML = `
         <div class="player-card-header">
           <div class="player-name-wrapper">
-            <span class="player-avatar" style="background:${player.color}">${this.renderPlayerAvatar(player)}</span>
+            <span class="player-avatar" style="background:${safeColor(player.color, '#c8f560')}">${this.renderPlayerAvatar(player)}</span>
             <span class="player-name">${this.escapeHtmlText(player.name)}</span>
           </div>
           <div class="player-score-badges">
@@ -440,7 +441,7 @@ export class ScoreboardRenderMixin {
       const isActive = idx === this.engine.currentPlayerIndex;
       const mpr = this.engine.getPlayerMPR(p).toFixed(1);
       return `
-        <th scope="col" class="cricket-head ${isActive ? 'is-active' : ''}" style="--player-accent:${p.color}">
+        <th scope="col" class="cricket-head ${isActive ? 'is-active' : ''}" style="--player-accent:${safeColor(p.color, '#c8f560')}">
           <span class="cricket-head-name"><span class="cricket-dot" aria-hidden="true"></span>${this.escapeHtmlText(p.name)}</span>
           <span class="cricket-head-score">${p.currentScore}</span>
           <span class="cricket-head-mpr">${mpr} MPR</span>
@@ -449,7 +450,7 @@ export class ScoreboardRenderMixin {
     const markCell = (p, idx, num) => {
       const marks = p.cricketMarks[num] || 0;
       const isActive = idx === this.engine.currentPlayerIndex;
-      return `<td class="cricket-cell ${marks >= 3 ? 'is-closed' : ''} ${isActive ? 'is-active' : ''}" style="--player-accent:${p.color}" aria-label="${this.escapeHtmlText(p.name)}: ${markWord(marks)}">${this.renderCricketMark(Math.min(marks, 3))}</td>`;
+      return `<td class="cricket-cell ${marks >= 3 ? 'is-closed' : ''} ${isActive ? 'is-active' : ''}" style="--player-accent:${safeColor(p.color, '#c8f560')}" aria-label="${this.escapeHtmlText(p.name)}: ${markWord(marks)}">${this.renderCricketMark(Math.min(marks, 3))}</td>`;
     };
 
     let head = '';
